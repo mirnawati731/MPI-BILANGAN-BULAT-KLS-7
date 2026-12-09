@@ -1,0 +1,2732 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Math Adventure: Petualangan Dunia Bilangan Bulat</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Fredoka & Nunito -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome untuk Ikon -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Tone.js untuk Musik Latar & Efek Suara -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Canvas Confetti untuk Animasi Kemenangan -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: linear-gradient(135deg, #e0f2fe 0%, #f3e8ff 50%, #fef9c3 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            user-select: none;
+        }
+        h1, h2, h3, h4, .font-display {
+            font-family: 'Fredoka', sans-serif;
+        }
+        /* Animasi Kustom */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-12px); }
+        }
+        .animate-float {
+            animation: float 3.5s ease-in-out infinite;
+        }
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.5); }
+            50% { box-shadow: 0 0 20px 6px rgba(59, 130, 246, 0.3); }
+        }
+        .animate-glow {
+            animation: pulse-glow 2.5s infinite;
+        }
+        .btn-3d {
+            transition: all 0.15s ease;
+            box-shadow: 0 6px 0 rgba(0,0,0,0.2);
+        }
+        .btn-3d:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 rgba(0,0,0,0.2);
+        }
+        .card-glass {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 255, 255, 0.8);
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb { background: #93c5fd; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #3b82f6; }
+
+        /* Print Styles untuk LKPD & Sertifikat */
+        @media print {
+            body * { visibility: hidden; }
+            #print-area, #print-area * { visibility: visible; }
+            #print-area {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                background: white !important;
+                padding: 20px;
+            }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body class="text-slate-800 flex flex-col justify-between">
+
+    <!-- MODAL PESAN / NOTIFIKASI KUSTOM (Pengganti alert) -->
+    <div id="custom-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border-4 border-blue-400 transform transition-all scale-100 text-center">
+            <div id="modal-icon" class="text-5xl mb-3">🎉</div>
+            <h3 id="modal-title" class="text-2xl font-bold text-blue-700 mb-2">Judul Pesan</h3>
+            <p id="modal-body" class="text-slate-600 mb-6 text-base leading-relaxed">Isi pesan di sini.</p>
+            <button onclick="closeModal()" class="btn-3d bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-8 rounded-2xl text-lg w-full">
+                Mengerti!
+            </button>
+        </div>
+    </div>
+
+    <!-- MODAL PENGATURAN SUARA & PROGRESS -->
+    <div id="settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border-4 border-purple-400">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-2xl font-bold text-purple-700"><i class="fas fa-cog mr-2"></i>Pengaturan Media</h3>
+                <button onclick="toggleSettings(false)" class="text-slate-400 hover:text-slate-700 text-2xl"><i class="fas fa-times"></i></button>
+            </div>
+            
+            <div class="space-y-5">
+                <!-- Kontrol Narasi Suara -->
+                <div class="flex items-center justify-between bg-purple-50 p-3 rounded-2xl">
+                    <div>
+                        <p class="font-bold text-slate-800">Narasi Pemandu (TTS)</p>
+                        <p class="text-xs text-slate-500">Suara pemandu berbahasa Indonesia</p>
+                    </div>
+                    <button id="btn-toggle-tts" onclick="toggleTTS()" class="px-4 py-2 rounded-xl font-bold bg-green-500 text-white shadow">
+                        AKTIF
+                    </button>
+                </div>
+
+                <!-- Kontrol Musik Latar -->
+                <div class="flex items-center justify-between bg-blue-50 p-3 rounded-2xl">
+                    <div>
+                        <p class="font-bold text-slate-800">Musik Latar Ceria</p>
+                        <p class="text-xs text-slate-500">Instrumen latar petualangan</p>
+                    </div>
+                    <button id="btn-toggle-bgm" onclick="toggleBGM()" class="px-4 py-2 rounded-xl font-bold bg-slate-400 text-white shadow">
+                        MATI
+                    </button>
+                </div>
+
+                <!-- Pengaturan Volume -->
+                <div class="bg-amber-50 p-3 rounded-2xl">
+                    <div class="flex justify-between mb-1">
+                        <span class="font-bold text-slate-800">Volume Suara & Efek</span>
+                        <span id="volume-label" class="font-bold text-amber-600">80%</span>
+                    </div>
+                    <input type="range" id="volume-slider" min="0" max="100" value="80" oninput="changeVolume(this.value)" class="w-full accent-amber-500 cursor-pointer">
+                </div>
+
+                <!-- Status Suara Browser -->
+                <div id="tts-status-box" class="text-xs text-slate-500 bg-slate-100 p-2.5 rounded-xl">
+                    Mendeteksi dukungan suara browser...
+                </div>
+
+                <!-- Reset Progres -->
+                <div class="pt-2 border-t border-slate-200 flex justify-between items-center">
+                    <span class="text-sm text-slate-500">Reset data tersimpan di perangkat ini?</span>
+                    <button onclick="resetAllProgress()" class="text-xs bg-red-100 hover:bg-red-200 text-red-700 font-bold py-2 px-3 rounded-xl">
+                        Reset Progres
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- HEADER NAVIGASI ATAS (Muncul setelah keluar dari Splash Screen) -->
+    <header id="top-navbar" class="hidden sticky top-0 z-40 bg-white/90 backdrop-blur-md shadow-md border-b-4 border-blue-400 px-3 py-2.5 no-print">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+            <!-- Kiri: Tombol Navigasi -->
+            <div class="flex items-center gap-2">
+                <button onclick="goHome()" class="btn-3d bg-blue-500 hover:bg-blue-600 text-white font-bold px-3.5 py-2 rounded-xl text-sm flex items-center gap-1.5" title="Ke Menu Utama">
+                    <i class="fas fa-home"></i> <span class="hidden sm:inline">HOME</span>
+                </button>
+                <button id="btn-nav-back" onclick="navBack()" class="btn-3d bg-amber-400 hover:bg-amber-500 text-slate-900 font-bold px-3.5 py-2 rounded-xl text-sm flex items-center gap-1.5" title="Kembali">
+                    <i class="fas fa-arrow-left"></i> <span class="hidden sm:inline">KEMBALI</span>
+                </button>
+                <button id="btn-nav-next" onclick="navNext()" class="btn-3d bg-emerald-500 hover:bg-emerald-600 text-white font-bold px-3.5 py-2 rounded-xl text-sm flex items-center gap-1.5" title="Lanjut">
+                    <span class="hidden sm:inline">LANJUT</span> <i class="fas fa-arrow-right"></i>
+                </button>
+            </div>
+
+            <!-- Tengah: Judul Halaman Aktif -->
+            <div class="flex items-center gap-2">
+                <span id="nav-badge" class="bg-purple-100 text-purple-700 font-extrabold px-3 py-1 rounded-full text-xs sm:text-sm border border-purple-300">
+                    MENU UTAMA
+                </span>
+                <div class="hidden md:flex items-center gap-1 bg-yellow-100 px-3 py-1 rounded-full border border-yellow-300 text-xs font-bold text-yellow-800">
+                    <i class="fas fa-star text-yellow-500"></i> Poin: <span id="header-points">0</span>
+                </div>
+            </div>
+
+            <!-- Kanan: Kontrol Audio & Pengaturan -->
+            <div class="flex items-center gap-2">
+                <button id="btn-header-bgm" onclick="toggleBGM()" class="btn-3d bg-indigo-100 hover:bg-indigo-200 text-indigo-700 font-bold px-3 py-2 rounded-xl text-sm" title="Musik Latar ON/OFF">
+                    <i class="fas fa-music"></i>
+                </button>
+                <button id="btn-header-mute" onclick="toggleMuteAll()" class="btn-3d bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold px-3 py-2 rounded-xl text-sm" title="Mute / Unmute Semua Suara">
+                    <i id="mute-icon" class="fas fa-volume-up"></i>
+                </button>
+                <button onclick="toggleSettings(true)" class="btn-3d bg-purple-600 hover:bg-purple-700 text-white font-bold px-3.5 py-2 rounded-xl text-sm flex items-center gap-1.5" title="Pengaturan">
+                    <i class="fas fa-cog"></i> <span class="hidden md:inline">PENGATURAN</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- KONTEN UTAMA APLIKASI -->
+    <main id="app-container" class="flex-grow max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6">
+
+        <!-- ========================================================= -->
+        <!-- HALAMAN 0: HALAMAN PEMBUKA (SPLASH SCREEN)                 -->
+        <!-- ========================================================= -->
+        <section id="view-splash" class="min-h-[85vh] flex flex-col items-center justify-center text-center py-6">
+            <div class="card-glass rounded-[2.5rem] p-6 sm:p-10 max-w-4xl w-full shadow-2xl border-4 border-blue-400 relative overflow-hidden">
+                <!-- Dekorasi Latar Kartun Matematika -->
+                <div class="absolute -top-6 -left-6 w-28 h-28 bg-yellow-300 rounded-full opacity-40"></div>
+                <div class="absolute -bottom-8 -right-8 w-36 h-36 bg-purple-300 rounded-full opacity-40"></div>
+
+                <!-- Badge Identitas Kurikulum -->
+                <div class="inline-flex items-center gap-2 bg-gradient-to-r from-blue-600 to-purple-600 text-white font-bold px-5 py-1.5 rounded-full text-xs sm:text-sm shadow-md mb-4">
+                    <i class="fas fa-compass"></i> MATEMATIKA SMP KELAS VII – FASE D
+                </div>
+
+                <!-- Ilustrasi SVG Karakter Siswa SMP Pemandu Belajar & Dunia Bilangan -->
+                <div class="flex justify-center my-3 animate-float">
+                    <svg class="w-48 h-48 sm:w-56 sm:h-56 drop-shadow-xl" viewBox="0 0 240 240" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <!-- Pulau Melayang -->
+                        <ellipse cx="120" cy="195" rx="85" ry="22" fill="#4ADE80"/>
+                        <path d="M45 195C55 225 185 225 195 195H45Z" fill="#B45309"/>
+                        <!-- Simbol Angka Melayang -->
+                        <circle cx="42" cy="70" r="20" fill="#3B82F6"/>
+                        <text x="42" y="77" text-anchor="middle" fill="white" font-family="Fredoka" font-weight="bold" font-size="18">+7</text>
+                        <circle cx="198" cy="65" r="20" fill="#EC4899"/>
+                        <text x="198" y="72" text-anchor="middle" fill="white" font-family="Fredoka" font-weight="bold" font-size="18">-5</text>
+                        <circle cx="190" cy="135" r="16" fill="#F59E0B"/>
+                        <text x="190" y="141" text-anchor="middle" fill="white" font-family="Fredoka" font-weight="bold" font-size="16">0</text>
+                        <!-- Karakter Siswa SMP Ceria (Seragam Putih Biru) -->
+                        <!-- Badan / Seragam -->
+                        <rect x="92" y="122" width="56" height="52" rx="14" fill="#FFFFFF" stroke="#1E3A8A" stroke-width="3"/>
+                        <path d="M92 148H148V170C148 175 144 178 139 178H101C96 178 92 175 92 170V148Z" fill="#2563EB"/>
+                        <!-- Dasi Biru SMP -->
+                        <polygon points="120,124 114,145 120,152 126,145" fill="#1D4ED8"/>
+                        <!-- Tangan Melambai -->
+                        <path d="M92 132L66 112" stroke="#FDBA74" stroke-width="11" stroke-linecap="round"/>
+                        <path d="M148 132L172 146" stroke="#FDBA74" stroke-width="11" stroke-linecap="round"/>
+                        <!-- Kepala -->
+                        <circle cx="120" cy="88" r="34" fill="#FED7AA" stroke="#9A3412" stroke-width="2.5"/>
+                        <!-- Rambut / Topi Petualang -->
+                        <path d="M86 84C86 60 154 60 154 84C145 72 95 72 86 84Z" fill="#1E293B"/>
+                        <ellipse cx="120" cy="58" rx="36" ry="10" fill="#FACC15" stroke="#CA8A04" stroke-width="2"/>
+                        <path d="M96 58C96 42 144 42 144 58H96Z" fill="#EAB308"/>
+                        <!-- Mata & Senyum -->
+                        <circle cx="108" cy="88" r="4" fill="#0F172A"/>
+                        <circle cx="132" cy="88" r="4" fill="#0F172A"/>
+                        <circle cx="109" cy="86.5" r="1.5" fill="white"/>
+                        <circle cx="133" cy="86.5" r="1.5" fill="white"/>
+                        <path d="M110 101C114 107 126 107 130 101" stroke="#9A3412" stroke-width="3" stroke-linecap="round"/>
+                        <!-- Pipi Merona -->
+                        <circle cx="100" cy="96" r="4" fill="#FB7185" opacity="0.6"/>
+                        <circle cx="140" cy="96" r="4" fill="#FB7185" opacity="0.6"/>
+                    </svg>
+                </div>
+
+                <!-- Judul Utama -->
+                <h1 class="text-4xl sm:text-6xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-blue-600 via-purple-600 to-emerald-600 tracking-tight mb-2">
+                    MATH ADVENTURE
+                </h1>
+                <h2 class="text-xl sm:text-3xl font-bold text-slate-800 mb-4">
+                    PETUALANGAN DUNIA BILANGAN BULAT
+                </h2>
+                <p class="text-slate-600 max-w-xl mx-auto text-sm sm:text-base mb-6">
+                    Halo Petualang Matematika! Mari jelajahi pulau bilangan positif, negatif, dan nol bersama Kak Mira melalui simulasi, praktikum virtual, dan game seru!
+                </p>
+
+                <!-- Tombol Mulai Belajar -->
+                <button onclick="startAdventure()" class="btn-3d animate-glow bg-gradient-to-r from-emerald-500 to-green-600 hover:from-emerald-600 hover:to-green-700 text-white font-extrabold text-xl sm:text-2xl py-4 px-10 rounded-full inline-flex items-center gap-3 shadow-xl">
+                    <i class="fas fa-play-circle text-2xl"></i> MULAI BELAJAR
+                </button>
+
+                <!-- Footer Identitas Satuan Pendidikan -->
+                <div class="mt-8 pt-4 border-t border-slate-200/80 text-xs sm:text-sm text-slate-500 flex flex-wrap justify-center gap-x-6 gap-y-1">
+                    <span><i class="fas fa-school text-blue-500 mr-1"></i> SMP Negeri Satu Atap 3 Kalianda</span>
+                    <span><i class="fas fa-user-tie text-purple-500 mr-1"></i> Pengembang: Mirnawati, S.Pd.</span>
+                    <span><i class="fas fa-calendar-alt text-emerald-500 mr-1"></i> Tahun 2026</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- HALAMAN 1: MENU UTAMA (7 MENU + TUJUAN PEMBELAJARAN)      -->
+        <!-- ========================================================= -->
+        <section id="view-home" class="hidden space-y-6">
+            <!-- Banner Pemandu Belajar -->
+            <div class="card-glass rounded-3xl p-5 sm:p-6 shadow-lg border-4 border-blue-300 flex flex-col md:flex-row items-center justify-between gap-4">
+                <div class="flex items-center gap-4">
+                    <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white text-3xl sm:text-4xl shadow-md shrink-0">
+                        🧑‍🎓
+                    </div>
+                    <div>
+                        <span class="bg-blue-100 text-blue-700 text-xs font-extrabold px-2.5 py-0.5 rounded-full">Pemandu Belajar</span>
+                        <h2 class="text-xl sm:text-2xl font-bold text-slate-800 mt-1">Selamat Datang di Dunia Bilangan Bulat!</h2>
+                        <p class="text-sm text-slate-600">Pilih salah satu pos petualangan di bawah ini untuk memulai perjalanan belajarmu.</p>
+                    </div>
+                </div>
+                <div class="flex flex-wrap gap-2 shrink-0">
+                    <button onclick="speakText('Selamat datang di Math Adventure, Petualangan Dunia Bilangan Bulat! Silakan pilih menu Materi, Simulasi, Praktikum, Game, LKPD, Evaluasi, atau Profil Pengembang.')" class="btn-3d bg-amber-400 hover:bg-amber-500 text-slate-900 font-bold px-4 py-2.5 rounded-2xl text-sm flex items-center gap-2">
+                        <i class="fas fa-volume-up"></i> Dengarkan Petunjuk
+                    </button>
+                    <button onclick="toggleObjectives()" class="btn-3d bg-purple-100 hover:bg-purple-200 text-purple-800 font-bold px-4 py-2.5 rounded-2xl text-sm flex items-center gap-2">
+                        <i class="fas fa-bullseye"></i> Tujuan Belajar
+                    </button>
+                </div>
+            </div>
+
+            <!-- Panel Tujuan Pembelajaran (Collapsible) -->
+            <div id="objectives-panel" class="hidden bg-white rounded-3xl p-6 shadow-md border-2 border-purple-300">
+                <h3 class="text-xl font-bold text-purple-700 mb-3"><i class="fas fa-award mr-2"></i>Tujuan Pembelajaran (Fase D – Kelas VII SMP)</h3>
+                <p class="text-sm text-slate-600 mb-3">Setelah menggunakan media pembelajaran ini, peserta didik diharapkan mampu:</p>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 text-sm">
+                    <div class="bg-blue-50 p-2.5 rounded-xl flex items-start gap-2"><span class="bg-blue-600 text-white font-bold px-2 py-0.5 rounded-lg text-xs">1</span> Memahami pengertian bilangan bulat positif, negatif, dan nol.</div>
+                    <div class="bg-emerald-50 p-2.5 rounded-xl flex items-start gap-2"><span class="bg-emerald-600 text-white font-bold px-2 py-0.5 rounded-lg text-xs">2</span> Menentukan letak bilangan bulat pada garis bilangan.</div>
+                    <div class="bg-amber-50 p-2.5 rounded-xl flex items-start gap-2"><span class="bg-amber-500 text-white font-bold px-2 py-0.5 rounded-lg text-xs">3</span> Membandingkan dan mengurutkan bilangan bulat.</div>
+                    <div class="bg-purple-50 p-2.5 rounded-xl flex items-start gap-2"><span class="bg-purple-600 text-white font-bold px-2 py-0.5 rounded-lg text-xs">4</span> Menentukan nilai mutlak suatu bilangan bulat.</div>
+                    <div class="bg-rose-50 p-2.5 rounded-xl flex items-start gap-2"><span class="bg-rose-500 text-white font-bold px-2 py-0.5 rounded-lg text-xs">5</span> Melakukan operasi penjumlahan bilangan bulat.</div>
+                    <div class="bg-cyan-50 p-2.5 rounded-xl flex items-start gap-2"><span class="bg-cyan-600 text-white font-bold px-2 py-0.5 rounded-lg text-xs">6</span> Melakukan operasi pengurangan bilangan bulat.</div>
+                    <div class="bg-indigo-50 p-2.5 rounded-xl flex items-start gap-2"><span class="bg-indigo-600 text-white font-bold px-2 py-0.5 rounded-lg text-xs">7</span> Melakukan operasi perkalian bilangan bulat.</div>
+                    <div class="bg-teal-50 p-2.5 rounded-xl flex items-start gap-2"><span class="bg-teal-600 text-white font-bold px-2 py-0.5 rounded-lg text-xs">8</span> Melakukan operasi pembagian bilangan bulat.</div>
+                    <div class="bg-orange-50 p-2.5 rounded-xl flex items-start gap-2"><span class="bg-orange-500 text-white font-bold px-2 py-0.5 rounded-lg text-xs">9</span> Menyelesaikan masalah kontekstual bilangan bulat.</div>
+                </div>
+            </div>
+
+            <!-- Grid 7 Menu Utama -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                <!-- 1. MATERI -->
+                <button onclick="openSection('materi')" class="btn-3d group bg-gradient-to-br from-blue-500 to-blue-700 text-white rounded-3xl p-6 text-left flex flex-col justify-between min-h-[190px] relative overflow-hidden">
+                    <div class="w-14 h-14 bg-white/20 rounded-2xl flex items-center justify-center text-3xl mb-3 group-hover:scale-110 transition">
+                        <i class="fas fa-book-open"></i>
+                    </div>
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-blue-200">Pos 1 • 10 Subbab</span>
+                        <h3 class="text-2xl font-extrabold">MATERI</h3>
+                        <p class="text-xs text-blue-100 mt-1">Konsep, animasi, contoh soal & kuis singkat.</p>
+                    </div>
+                    <div class="mt-3 flex items-center justify-between text-xs font-bold bg-black/20 px-3 py-1.5 rounded-xl">
+                        <span>Selesai: <span id="prog-materi">0/10</span></span>
+                        <i class="fas fa-arrow-right"></i>
+                    </div>
+                </button>
+
+                <!-- 2. SIMULASI -->
+                <button onclick="openSection('simulasi')" class="btn-3d group bg-gradient-to-br from-emerald-500 to-teal-700 text-white rounded-3xl p-6 text-left flex flex-col justify-between min-h-[190px]">
+                    <div class="w-14 h-14 bg-white/20 rounded-2xl flex items-center justify-center text-3xl mb-3 group-hover:scale-110 transition">
+                        <i class="fas fa-sliders-h"></i>
+                    </div>
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-emerald-200">Pos 2 • 5 Simulasi</span>
+                        <h3 class="text-2xl font-extrabold">SIMULASI</h3>
+                        <p class="text-xs text-emerald-100 mt-1">Garis bilangan, operasi hitung & termometer interaktif.</p>
+                    </div>
+                    <div class="mt-3 flex items-center justify-between text-xs font-bold bg-black/20 px-3 py-1.5 rounded-xl">
+                        <span>Eksplorasi Langsung</span>
+                        <i class="fas fa-arrow-right"></i>
+                    </div>
+                </button>
+
+                <!-- 3. PRAKTIKUM -->
+                <button onclick="openSection('praktikum')" class="btn-3d group bg-gradient-to-br from-purple-500 to-indigo-700 text-white rounded-3xl p-6 text-left flex flex-col justify-between min-h-[190px]">
+                    <div class="w-14 h-14 bg-white/20 rounded-2xl flex items-center justify-center text-3xl mb-3 group-hover:scale-110 transition">
+                        <i class="fas fa-flask"></i>
+                    </div>
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-purple-200">Pos 3 • 4 Lab Virtual</span>
+                        <h3 class="text-2xl font-extrabold">PRAKTIKUM</h3>
+                        <p class="text-xs text-purple-100 mt-1">Lab Suhu, Lift Gedung, Penyelam & Transaksi.</p>
+                    </div>
+                    <div class="mt-3 flex items-center justify-between text-xs font-bold bg-black/20 px-3 py-1.5 rounded-xl">
+                        <span>Lab Matematika</span>
+                        <i class="fas fa-arrow-right"></i>
+                    </div>
+                </button>
+
+                <!-- 4. GAME -->
+                <button onclick="openSection('game')" class="btn-3d group bg-gradient-to-br from-amber-400 to-orange-600 text-white rounded-3xl p-6 text-left flex flex-col justify-between min-h-[190px]">
+                    <div class="w-14 h-14 bg-white/20 rounded-2xl flex items-center justify-center text-3xl mb-3 group-hover:scale-110 transition">
+                        <i class="fas fa-gamepad"></i>
+                    </div>
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-amber-100">Pos 4 • 4 Arena Game</span>
+                        <h3 class="text-2xl font-extrabold">GAME EDUKASI</h3>
+                        <p class="text-xs text-amber-50 mt-1">Harta Karun, Tangga Bilangan, Duel & Misi Juara.</p>
+                    </div>
+                    <div class="mt-3 flex items-center justify-between text-xs font-bold bg-black/20 px-3 py-1.5 rounded-xl">
+                        <span>Skor Game: <span id="prog-game">0</span></span>
+                        <i class="fas fa-arrow-right"></i>
+                    </div>
+                </button>
+
+                <!-- 5. LKPD DIGITAL -->
+                <button onclick="openSection('lkpd')" class="btn-3d group bg-gradient-to-br from-cyan-500 to-sky-700 text-white rounded-3xl p-6 text-left flex flex-col justify-between min-h-[190px]">
+                    <div class="w-14 h-14 bg-white/20 rounded-2xl flex items-center justify-center text-3xl mb-3 group-hover:scale-110 transition">
+                        <i class="fas fa-file-signature"></i>
+                    </div>
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-cyan-200">Pos 5 • Lembar Kerja</span>
+                        <h3 class="text-2xl font-extrabold">LKPD DIGITAL</h3>
+                        <p class="text-xs text-cyan-100 mt-1">Isi langsung, periksa otomatis & cetak hasil.</p>
+                    </div>
+                    <div class="mt-3 flex items-center justify-between text-xs font-bold bg-black/20 px-3 py-1.5 rounded-xl">
+                        <span>Eksplorasi Kontekstual</span>
+                        <i class="fas fa-arrow-right"></i>
+                    </div>
+                </button>
+
+                <!-- 6. EVALUASI -->
+                <button onclick="openSection('evaluasi')" class="btn-3d group bg-gradient-to-br from-rose-500 to-pink-700 text-white rounded-3xl p-6 text-left flex flex-col justify-between min-h-[190px]">
+                    <div class="w-14 h-14 bg-white/20 rounded-2xl flex items-center justify-center text-3xl mb-3 group-hover:scale-110 transition">
+                        <i class="fas fa-clipboard-check"></i>
+                    </div>
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-rose-200">Pos 6 • 20 Soal PG</span>
+                        <h3 class="text-2xl font-extrabold">EVALUASI</h3>
+                        <p class="text-xs text-rose-100 mt-1">Uji kompetensi otomatis & raih sertifikat nilai ≥ 80!</p>
+                    </div>
+                    <div class="mt-3 flex items-center justify-between text-xs font-bold bg-black/20 px-3 py-1.5 rounded-xl">
+                        <span>Nilai Tertinggi: <span id="prog-eval">-</span></span>
+                        <i class="fas fa-arrow-right"></i>
+                    </div>
+                </button>
+
+                <!-- 7. PENGEMBANG -->
+                <button onclick="openSection('pengembang')" class="btn-3d group bg-gradient-to-br from-slate-700 to-slate-900 text-white rounded-3xl p-6 text-left flex flex-col justify-between min-h-[190px] sm:col-span-2">
+                    <div class="flex items-start justify-between">
+                        <div class="w-14 h-14 bg-white/15 rounded-2xl flex items-center justify-center text-3xl mb-3 group-hover:scale-110 transition">
+                            <i class="fas fa-id-card"></i>
+                        </div>
+                        <span class="bg-yellow-400 text-slate-900 text-xs font-extrabold px-3 py-1 rounded-full">Profil Kreator</span>
+                    </div>
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-300">Pos 7 • Informasi Media</span>
+                        <h3 class="text-2xl font-extrabold">PENGEMBANG</h3>
+                        <p class="text-xs text-slate-300 mt-1">Mirnawati, S.Pd. • Guru Matematika SMP Negeri Satu Atap 3 Kalianda (2026)</p>
+                    </div>
+                    <div class="mt-3 flex items-center justify-between text-xs font-bold bg-white/10 px-3 py-1.5 rounded-xl">
+                        <span>Lihat Profil Lengkap</span>
+                        <i class="fas fa-arrow-right"></i>
+                    </div>
+                </button>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- HALAMAN 2: MENU MATERI (10 SUBMATERI INTERAKTIF)           -->
+        <!-- ========================================================= -->
+        <section id="view-materi" class="hidden space-y-5">
+            <div class="flex flex-col lg:flex-row gap-5">
+                <!-- Sidebar Daftar 10 Submateri -->
+                <aside class="lg:w-1/3 card-glass rounded-3xl p-4 shadow-lg border-2 border-blue-300 h-fit">
+                    <h3 class="text-lg font-extrabold text-blue-700 mb-3 px-2 flex items-center gap-2">
+                        <i class="fas fa-map-signs"></i> Peta Materi (10 Bab)
+                    </h3>
+                    <div id="materi-list" class="space-y-2 max-h-[65vh] overflow-y-auto pr-1">
+                        <!-- Diisi otomatis via JS -->
+                    </div>
+                </aside>
+
+                <!-- Area Konten Submateri Aktif -->
+                <div class="lg:w-2/3 card-glass rounded-3xl p-5 sm:p-7 shadow-xl border-4 border-blue-400 space-y-5">
+                    <div class="flex flex-wrap items-center justify-between gap-3 border-b-2 border-slate-100 pb-4">
+                        <div>
+                            <span id="materi-badge" class="bg-blue-100 text-blue-700 text-xs font-extrabold px-3 py-1 rounded-full">Submateri 1 dari 10</span>
+                            <h2 id="materi-title" class="text-2xl sm:text-3xl font-extrabold text-slate-800 mt-1">Judul Materi</h2>
+                        </div>
+                        <button onclick="listenCurrentMateri()" class="btn-3d bg-amber-400 hover:bg-amber-500 text-slate-900 font-extrabold px-4 py-2.5 rounded-2xl text-sm flex items-center gap-2">
+                            <i class="fas fa-volume-up"></i> DENGARKAN MATERI
+                        </button>
+                    </div>
+
+                    <!-- Penjelasan Materi -->
+                    <div id="materi-explanation" class="text-slate-700 leading-relaxed space-y-3 text-base"></div>
+
+                    <!-- Kotak Ilustrasi & Animasi Pembelajaran -->
+                    <div class="bg-gradient-to-r from-blue-50 via-indigo-50 to-purple-50 rounded-2xl p-4 border-2 border-blue-200">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-extrabold text-blue-700 uppercase"><i class="fas fa-film mr-1"></i> Ilustrasi & Animasi Interaktif</span>
+                            <button onclick="replayMateriAnim()" class="text-xs bg-blue-600 text-white px-2.5 py-1 rounded-lg font-bold hover:bg-blue-700">
+                                <i class="fas fa-redo mr-1"></i> Putar Ulang Animasi
+                            </button>
+                        </div>
+                        <div id="materi-visual" class="min-h-[150px] flex items-center justify-center bg-white rounded-xl p-4 shadow-inner overflow-hidden"></div>
+                    </div>
+
+                    <!-- Contoh Soal & Pembahasan Langkah demi Langkah -->
+                    <div class="bg-emerald-50 rounded-2xl p-4 sm:p-5 border-2 border-emerald-300 space-y-3">
+                        <h4 class="font-extrabold text-emerald-800 flex items-center gap-2">
+                            <i class="fas fa-lightbulb text-amber-500"></i> Contoh Soal Kontekstual
+                        </h4>
+                        <p id="materi-example-q" class="font-semibold text-slate-800 bg-white p-3 rounded-xl border border-emerald-200"></p>
+                        <button onclick="toggleMateriSolution()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl">
+                            <i class="fas fa-eye mr-1"></i> Lihat / Sembunyikan Pembahasan Langkah demi Langkah
+                        </button>
+                        <div id="materi-example-sol" class="bg-white p-3.5 rounded-xl border border-emerald-200 text-sm text-slate-700 space-y-1.5"></div>
+                    </div>
+
+                    <!-- Kuis Singkat Submateri -->
+                    <div class="bg-purple-50 rounded-2xl p-4 sm:p-5 border-2 border-purple-300 space-y-3">
+                        <h4 class="font-extrabold text-purple-800 flex items-center gap-2">
+                            <i class="fas fa-question-circle text-purple-600"></i> Kuis Cepat Pemahaman (+20 Poin)
+                        </h4>
+                        <p id="materi-quiz-q" class="font-bold text-slate-800"></p>
+                        <div id="materi-quiz-options" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+                        <div id="materi-quiz-feedback" class="hidden p-3 rounded-xl font-bold text-sm"></div>
+                    </div>
+
+                    <!-- Navigasi Antar Submateri -->
+                    <div class="flex justify-between pt-2">
+                        <button onclick="changeMateri(-1)" class="btn-3d bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold px-4 py-2.5 rounded-xl text-sm">
+                            <i class="fas fa-chevron-left mr-1"></i> Submateri Sebelumnya
+                        </button>
+                        <button onclick="changeMateri(1)" class="btn-3d bg-blue-600 hover:bg-blue-700 text-white font-bold px-4 py-2.5 rounded-xl text-sm">
+                            Submateri Berikutnya <i class="fas fa-chevron-right ml-1"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- HALAMAN 3: MENU SIMULASI (5 SIMULASI INTERAKTIF NYATA)    -->
+        <!-- ========================================================= -->
+        <section id="view-simulasi" class="hidden space-y-5">
+            <!-- Tab Selector 5 Simulasi -->
+            <div class="flex flex-wrap gap-2 justify-center bg-white/80 p-3 rounded-3xl shadow border-2 border-emerald-300">
+                <button onclick="switchSimTab(1)" id="sim-tab-1" class="sim-tab btn-3d bg-emerald-600 text-white font-bold px-4 py-2.5 rounded-2xl text-sm">1. Garis Bilangan</button>
+                <button onclick="switchSimTab(2)" id="sim-tab-2" class="sim-tab btn-3d bg-white text-slate-700 font-bold px-4 py-2.5 rounded-2xl text-sm">2. Penjumlahan</button>
+                <button onclick="switchSimTab(3)" id="sim-tab-3" class="sim-tab btn-3d bg-white text-slate-700 font-bold px-4 py-2.5 rounded-2xl text-sm">3. Pengurangan</button>
+                <button onclick="switchSimTab(4)" id="sim-tab-4" class="sim-tab btn-3d bg-white text-slate-700 font-bold px-4 py-2.5 rounded-2xl text-sm">4. Perkalian & Pembagian</button>
+                <button onclick="switchSimTab(5)" id="sim-tab-5" class="sim-tab btn-3d bg-white text-slate-700 font-bold px-4 py-2.5 rounded-2xl text-sm">5. Perubahan Suhu</button>
+            </div>
+
+            <!-- SIMULASI 1: GARIS BILANGAN (-20 sampai 20) -->
+            <div id="sim-panel-1" class="sim-panel card-glass rounded-3xl p-6 shadow-xl border-4 border-emerald-400 space-y-5">
+                <div class="flex flex-wrap justify-between items-center gap-2">
+                    <h2 class="text-2xl font-extrabold text-emerald-700">Simulasi 1: Eksplorasi Garis Bilangan (-20 s.d. 20)</h2>
+                    <button onclick="speakText('Geser penanda angka pada garis bilangan dari negatif dua puluh sampai dua puluh. Perhatikan bahwa semakin ke kanan nilainya semakin besar, dan semakin ke kiri nilainya semakin kecil.')" class="bg-amber-400 text-slate-900 font-bold px-3.5 py-2 rounded-xl text-xs">
+                        <i class="fas fa-volume-up mr-1"></i> Penjelasan Suara
+                    </button>
+                </div>
+
+                <!-- Tampilan Nilai & Arah -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-center">
+                    <div class="bg-blue-50 p-4 rounded-2xl border-2 border-blue-200">
+                        <p class="text-xs font-bold text-blue-600 uppercase">Posisi Bilangan</p>
+                        <p id="sim1-val" class="text-4xl font-extrabold text-blue-700 mt-1">0</p>
+                    </div>
+                    <div class="bg-purple-50 p-4 rounded-2xl border-2 border-purple-200">
+                        <p class="text-xs font-bold text-purple-600 uppercase">Jenis Bilangan</p>
+                        <p id="sim1-type" class="text-xl font-extrabold text-purple-700 mt-2">Bilangan Nol (Netral)</p>
+                    </div>
+                    <div class="bg-amber-50 p-4 rounded-2xl border-2 border-amber-200">
+                        <p class="text-xs font-bold text-amber-600 uppercase">Nilai Mutlak |x|</p>
+                        <p id="sim1-abs" class="text-4xl font-extrabold text-amber-600 mt-1">0</p>
+                    </div>
+                </div>
+
+                <!-- Visual Garis Bilangan Interaktif -->
+                <div class="bg-white p-4 rounded-2xl border-2 border-slate-200 overflow-x-auto">
+                    <div id="sim1-track" class="min-w-[780px] py-6 relative">
+                        <!-- Karakter Pion -->
+                        <div id="sim1-marker" class="transition-all duration-200 flex flex-col items-center w-10 -ml-5 mb-1" style="left: 50%; position: relative;">
+                            <span class="bg-rose-500 text-white text-xs font-extrabold px-2 py-0.5 rounded-full shadow" id="sim1-bubble">0</span>
+                            <span class="text-2xl">🚀</span>
+                        </div>
+                        <!-- Garis Utama -->
+                        <div class="h-1.5 bg-slate-700 rounded-full relative flex justify-between items-center px-1" id="sim1-ticks"></div>
+                    </div>
+                </div>
+
+                <!-- Slider & Tombol Geser -->
+                <div class="flex flex-col sm:flex-row items-center gap-4 bg-emerald-50 p-4 rounded-2xl">
+                    <button onclick="stepSim1(-1)" class="btn-3d bg-rose-500 text-white font-bold px-4 py-2 rounded-xl"><i class="fas fa-arrow-left mr-1"></i> Geser Kiri (-1)</button>
+                    <input type="range" id="sim1-slider" min="-20" max="20" value="0" oninput="updateSim1(this.value)" class="w-full accent-emerald-600 cursor-pointer h-3">
+                    <button onclick="stepSim1(1)" class="btn-3d bg-blue-500 text-white font-bold px-4 py-2 rounded-xl">Geser Kanan (+1) <i class="fas fa-arrow-right ml-1"></i></button>
+                </div>
+
+                <div id="sim1-desc" class="bg-slate-100 p-4 rounded-2xl text-sm text-slate-700 font-semibold">
+                    Bilangan 0 berada tepat di tengah garis bilangan sebagai batas antara bilangan bulat negatif (di sebelah kiri) dan bilangan bulat positif (di sebelah kanan).
+                </div>
+            </div>
+
+            <!-- SIMULASI 2: PENJUMLAHAN BILANGAN BULAT -->
+            <div id="sim-panel-2" class="sim-panel hidden card-glass rounded-3xl p-6 shadow-xl border-4 border-blue-400 space-y-5">
+                <h2 class="text-2xl font-extrabold text-blue-700">Simulasi 2: Animasi Panah Penjumlahan (a + b)</h2>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end bg-blue-50 p-4 rounded-2xl">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">Bilangan Pertama (a) [-10 s.d. 10]</label>
+                        <input type="number" id="sim2-a" min="-10" max="10" value="4" class="w-full p-3 rounded-xl border-2 border-blue-300 font-extrabold text-xl text-center">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">Bilangan Kedua (b) [-10 s.d. 10]</label>
+                        <input type="number" id="sim2-b" min="-10" max="10" value="-7" class="w-full p-3 rounded-xl border-2 border-blue-300 font-extrabold text-xl text-center">
+                    </div>
+                    <button onclick="runSim2()" class="btn-3d bg-blue-600 hover:bg-blue-700 text-white font-extrabold py-3.5 px-6 rounded-xl text-base">
+                        <i class="fas fa-play mr-1"></i> JALANKAN PANAH
+                    </button>
+                </div>
+
+                <!-- Canvas SVG Panah Garis Bilangan -->
+                <div class="bg-white p-4 rounded-2xl border-2 border-slate-200 overflow-x-auto">
+                    <svg id="sim2-svg" class="w-full min-w-[750px] h-48" viewBox="0 0 800 180"></svg>
+                </div>
+
+                <div id="sim2-result" class="bg-emerald-50 border-2 border-emerald-300 p-4 rounded-2xl text-slate-800 font-bold text-base">
+                    Klik "JALANKAN PANAH" untuk melihat animasi penjumlahan pada garis bilangan!
+                </div>
+            </div>
+
+            <!-- SIMULASI 3: PENGURANGAN BILANGAN BULAT -->
+            <div id="sim-panel-3" class="sim-panel hidden card-glass rounded-3xl p-6 shadow-xl border-4 border-rose-400 space-y-5">
+                <h2 class="text-2xl font-extrabold text-rose-700">Simulasi 3: Visualisasi Pengurangan (a - b = a + (-b))</h2>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end bg-rose-50 p-4 rounded-2xl">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">Bilangan Awal (a) [-10 s.d. 10]</label>
+                        <input type="number" id="sim3-a" min="-10" max="10" value="3" class="w-full p-3 rounded-xl border-2 border-rose-300 font-extrabold text-xl text-center">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">Bilangan Pengurang (b) [-10 s.d. 10]</label>
+                        <input type="number" id="sim3-b" min="-10" max="10" value="-5" class="w-full p-3 rounded-xl border-2 border-rose-300 font-extrabold text-xl text-center">
+                    </div>
+                    <button onclick="runSim3()" class="btn-3d bg-rose-600 hover:bg-rose-700 text-white font-extrabold py-3.5 px-6 rounded-xl text-base">
+                        <i class="fas fa-play mr-1"></i> VISUALISASIKAN
+                    </button>
+                </div>
+
+                <div class="bg-white p-4 rounded-2xl border-2 border-slate-200 overflow-x-auto">
+                    <svg id="sim3-svg" class="w-full min-w-[750px] h-48" viewBox="0 0 800 180"></svg>
+                </div>
+
+                <div id="sim3-result" class="bg-amber-50 border-2 border-amber-300 p-4 rounded-2xl text-slate-800 font-bold text-base">
+                    Ingat konsep: Mengurangi dengan bilangan bulat sama dengan menjumlahkan dengan lawan bilangan tersebut!
+                </div>
+            </div>
+
+            <!-- SIMULASI 4: PERKALIAN & PEMBAGIAN -->
+            <div id="sim-panel-4" class="sim-panel hidden card-glass rounded-3xl p-6 shadow-xl border-4 border-purple-400 space-y-5">
+                <h2 class="text-2xl font-extrabold text-purple-700">Simulasi 4: Pola Tanda Perkalian & Pembagian Bilangan Bulat</h2>
+                
+                <!-- Pola Tanda Interaktif -->
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-center">
+                    <div class="bg-emerald-100 p-3 rounded-2xl border-2 border-emerald-400">
+                        <div class="text-lg font-extrabold text-emerald-800">(+) × / ÷ (+)</div>
+                        <div class="text-2xl font-black text-emerald-600 mt-1">= POSITIF (+)</div>
+                        <div class="text-xs text-slate-600">Tanda Sama → Positif</div>
+                    </div>
+                    <div class="bg-emerald-100 p-3 rounded-2xl border-2 border-emerald-400">
+                        <div class="text-lg font-extrabold text-emerald-800">(-) × / ÷ (-)</div>
+                        <div class="text-2xl font-black text-emerald-600 mt-1">= POSITIF (+)</div>
+                        <div class="text-xs text-slate-600">Tanda Sama → Positif</div>
+                    </div>
+                    <div class="bg-rose-100 p-3 rounded-2xl border-2 border-rose-400">
+                        <div class="text-lg font-extrabold text-rose-800">(+) × / ÷ (-)</div>
+                        <div class="text-2xl font-black text-rose-600 mt-1">= NEGATIF (-)</div>
+                        <div class="text-xs text-slate-600">Tanda Beda → Negatif</div>
+                    </div>
+                    <div class="bg-rose-100 p-3 rounded-2xl border-2 border-rose-400">
+                        <div class="text-lg font-extrabold text-rose-800">(-) × / ÷ (+)</div>
+                        <div class="text-2xl font-black text-rose-600 mt-1">= NEGATIF (-)</div>
+                        <div class="text-xs text-slate-600">Tanda Beda → Negatif</div>
+                    </div>
+                </div>
+
+                <!-- Kalkulator Visual Langkah -->
+                <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end bg-purple-50 p-4 rounded-2xl">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">Bilangan 1</label>
+                        <input type="number" id="sim4-a" value="-4" class="w-full p-3 rounded-xl border-2 border-purple-300 font-extrabold text-xl text-center">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">Operasi</label>
+                        <select id="sim4-op" class="w-full p-3 rounded-xl border-2 border-purple-300 font-extrabold text-xl text-center bg-white">
+                            <option value="*">× (Kali)</option>
+                            <option value="/">÷ (Bagi)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">Bilangan 2</label>
+                        <input type="number" id="sim4-b" value="3" class="w-full p-3 rounded-xl border-2 border-purple-300 font-extrabold text-xl text-center">
+                    </div>
+                    <button onclick="runSim4()" class="btn-3d bg-purple-600 hover:bg-purple-700 text-white font-extrabold py-3.5 px-4 rounded-xl">
+                        HITUNG & VISUALISASI
+                    </button>
+                </div>
+
+                <div id="sim4-visual" class="bg-white p-5 rounded-2xl border-2 border-purple-200 text-center space-y-2">
+                    <p class="text-slate-500">Masukkan angka dan tekan tombol untuk melihat pola tanda & ilustrasi kelompok!</p>
+                </div>
+            </div>
+
+            <!-- SIMULASI 5: PERUBAHAN SUHU -->
+            <div id="sim-panel-5" class="sim-panel hidden card-glass rounded-3xl p-6 shadow-xl border-4 border-cyan-400 space-y-5">
+                <h2 class="text-2xl font-extrabold text-cyan-700">Simulasi 5: Termometer Perubahan Suhu</h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
+                    <div class="space-y-4 bg-cyan-50 p-5 rounded-2xl border border-cyan-200">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Suhu Awal (°C): <span id="sim5-init-lbl" class="text-blue-600 font-extrabold">-4°C</span></label>
+                            <input type="range" id="sim5-init" min="-20" max="30" value="-4" oninput="updateSim5()" class="w-full accent-blue-600">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Perubahan Suhu (°C): <span id="sim5-diff-lbl" class="text-rose-600 font-extrabold">+12°C</span></label>
+                            <input type="range" id="sim5-diff" min="-25" max="25" value="12" oninput="updateSim5()" class="w-full accent-rose-600">
+                        </div>
+                        <p class="text-xs text-slate-500">*Positif (+) berarti suhu naik, Negatif (-) berarti suhu turun.</p>
+                    </div>
+
+                    <!-- Visual Termometer Animatif -->
+                    <div class="flex flex-col items-center justify-center bg-white p-4 rounded-2xl border-2 border-slate-200">
+                        <div class="relative w-12 h-52 bg-slate-200 rounded-full border-4 border-slate-400 flex items-end justify-center p-1 overflow-hidden">
+                            <div id="sim5-mercury" class="w-full bg-gradient-to-t from-blue-600 to-rose-500 rounded-full transition-all duration-300" style="height: 55%;"></div>
+                        </div>
+                        <div class="w-16 h-16 -mt-4 rounded-full bg-rose-600 border-4 border-slate-400 flex items-center justify-center text-white font-extrabold text-sm shadow-lg" id="sim5-bulb">
+                            8°C
+                        </div>
+                    </div>
+
+                    <!-- Hasil Perhitungan -->
+                    <div class="bg-amber-50 p-5 rounded-2xl border-2 border-amber-300 space-y-2">
+                        <span class="text-xs font-extrabold uppercase text-amber-700">Kalimat Matematika</span>
+                        <p id="sim5-eq" class="text-2xl font-extrabold text-slate-800">-4 + 12 = 8°C</p>
+                        <p id="sim5-desc" class="text-sm text-slate-600">Suhu awal -4°C mengalami kenaikan sebesar 12°C sehingga suhu akhir menjadi 8°C.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- HALAMAN 4: MENU PRAKTIKUM (4 LABORATORIUM VIRTUAL)        -->
+        <!-- ========================================================= -->
+        <section id="view-praktikum" class="hidden space-y-5">
+            <!-- Pilihan 4 Praktikum -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <button onclick="switchLab(1)" id="lab-btn-1" class="lab-btn btn-3d bg-purple-600 text-white font-bold p-3.5 rounded-2xl text-sm flex items-center justify-center gap-2">
+                    <i class="fas fa-temperature-high"></i> Lab 1: Suhu
+                </button>
+                <button onclick="switchLab(2)" id="lab-btn-2" class="lab-btn btn-3d bg-white text-slate-700 font-bold p-3.5 rounded-2xl text-sm flex items-center justify-center gap-2">
+                    <i class="fas fa-building"></i> Lab 2: Lift Gedung
+                </button>
+                <button onclick="switchLab(3)" id="lab-btn-3" class="lab-btn btn-3d bg-white text-slate-700 font-bold p-3.5 rounded-2xl text-sm flex items-center justify-center gap-2">
+                    <i class="fas fa-water"></i> Lab 3: Penyelam
+                </button>
+                <button onclick="switchLab(4)" id="lab-btn-4" class="lab-btn btn-3d bg-white text-slate-700 font-bold p-3.5 rounded-2xl text-sm flex items-center justify-center gap-2">
+                    <i class="fas fa-coins"></i> Lab 4: Transaksi
+                </button>
+            </div>
+
+            <!-- Kontainer Konten Praktikum Aktif -->
+            <div id="lab-container" class="card-glass rounded-3xl p-5 sm:p-7 shadow-xl border-4 border-purple-400">
+                <!-- Diisi dinamis oleh JS sesuai Lab 1 - 4 -->
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- HALAMAN 5: MENU GAME (4 PERMAINAN EDUKATIF)               -->
+        <!-- ========================================================= -->
+        <section id="view-game" class="hidden space-y-5">
+            <!-- Header Lencana & Pencapaian Game -->
+            <div class="card-glass rounded-3xl p-4 sm:p-5 shadow-md border-2 border-amber-400 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-xl sm:text-2xl font-extrabold text-amber-700"><i class="fas fa-trophy text-yellow-500 mr-2"></i>Arena Game Petualangan Bilangan Bulat</h2>
+                    <p class="text-xs sm:text-sm text-slate-600">Kumpulkan skor tertinggi dan buka semua lencana petualang!</p>
+                </div>
+                <div id="game-badges" class="flex flex-wrap gap-2">
+                    <span id="badge-g1" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-200 text-slate-500"><i class="fas fa-lock mr-1"></i>Pemburu Harta</span>
+                    <span id="badge-g2" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-200 text-slate-500"><i class="fas fa-lock mr-1"></i>Ahli Tangga</span>
+                    <span id="badge-g3" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-200 text-slate-500"><i class="fas fa-lock mr-1"></i>Jagoan Duel</span>
+                    <span id="badge-g4" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-200 text-slate-500"><i class="fas fa-lock mr-1"></i>Sang Juara</span>
+                </div>
+            </div>
+
+            <!-- Pilihan 4 Game -->
+            <div id="game-selector" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <button onclick="launchGame(1)" class="btn-3d bg-gradient-to-b from-amber-400 to-amber-600 text-white p-5 rounded-3xl text-center space-y-2">
+                    <div class="text-5xl">🏴‍☠️</div>
+                    <h3 class="text-xl font-extrabold">GAME 1</h3>
+                    <p class="font-bold text-sm">BERBURU HARTA KARUN</p>
+                    <p class="text-xs text-amber-100">Kumpulkan 5 kunci untuk membuka peti harta karun!</p>
+                </button>
+                <button onclick="launchGame(2)" class="btn-3d bg-gradient-to-b from-emerald-400 to-emerald-600 text-white p-5 rounded-3xl text-center space-y-2">
+                    <div class="text-5xl">🪜</div>
+                    <h3 class="text-xl font-extrabold">GAME 2</h3>
+                    <p class="font-bold text-sm">TANGGA BILANGAN</p>
+                    <p class="text-xs text-emerald-100">Tentukan posisi yang tepat pada tangga bilangan bertingkat.</p>
+                </button>
+                <button onclick="launchGame(3)" class="btn-3d bg-gradient-to-b from-blue-500 to-indigo-700 text-white p-5 rounded-3xl text-center space-y-2">
+                    <div class="text-5xl">⚡</div>
+                    <h3 class="text-xl font-extrabold">GAME 3</h3>
+                    <p class="font-bold text-sm">DUEL BILANGAN</p>
+                    <p class="text-xs text-blue-100">Jawab cepat pilihan ganda sebelum waktu habis!</p>
+                </button>
+                <button onclick="launchGame(4)" class="btn-3d bg-gradient-to-b from-purple-500 to-pink-600 text-white p-5 rounded-3xl text-center space-y-2">
+                    <div class="text-5xl">👑</div>
+                    <h3 class="text-xl font-extrabold">GAME 4</h3>
+                    <p class="font-bold text-sm">MISI SANG JUARA</p>
+                    <p class="text-xs text-purple-100">Tantangan campuran level Mudah, Sedang & Sulit.</p>
+                </button>
+            </div>
+
+            <!-- Arena Bermain Aktif -->
+            <div id="game-arena" class="hidden card-glass rounded-3xl p-6 shadow-2xl border-4 border-amber-400">
+                <!-- Diisi oleh fungsi game JS -->
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- HALAMAN 6: MENU LKPD DIGITAL                              -->
+        <!-- ========================================================= -->
+        <section id="view-lkpd" class="hidden space-y-5">
+            <div id="print-area" class="card-glass rounded-3xl p-6 sm:p-8 shadow-xl border-4 border-cyan-400 space-y-6">
+                <!-- Header LKPD -->
+                <div class="text-center border-b-2 border-cyan-200 pb-4">
+                    <span class="bg-cyan-100 text-cyan-800 font-extrabold px-4 py-1 rounded-full text-xs">LEMBAR KERJA PESERTA DIDIK (LKPD) DIGITAL</span>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-800 mt-2">EKSPLORASI BILANGAN BULAT DALAM KEHIDUPAN SEHARI-HARI</h2>
+                    <p class="text-xs sm:text-sm text-slate-500 mt-1">Matematika Kelas VII Fase D • SMP Negeri Satu Atap 3 Kalianda</p>
+                </div>
+
+                <!-- 1. Identitas Peserta Didik -->
+                <div class="bg-cyan-50 p-4 rounded-2xl border border-cyan-200 grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Nama Peserta Didik:</label>
+                        <input type="text" id="lkpd-nama" placeholder="Ketik nama lengkap..." class="w-full p-2.5 rounded-xl border border-cyan-300 bg-white text-sm font-semibold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Kelas:</label>
+                        <input type="text" id="lkpd-kelas" value="VII" class="w-full p-2.5 rounded-xl border border-cyan-300 bg-white text-sm font-semibold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Kelompok / Absen:</label>
+                        <input type="text" id="lkpd-kelompok" placeholder="Contoh: Kelompok 1" class="w-full p-2.5 rounded-xl border border-cyan-300 bg-white text-sm font-semibold">
+                    </div>
+                </div>
+
+                <!-- 2 & 3. Tujuan & Petunjuk -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                    <div class="bg-blue-50 p-4 rounded-2xl border border-blue-200">
+                        <h4 class="font-extrabold text-blue-800 mb-1"><i class="fas fa-bullseye mr-1"></i> Tujuan Kegiatan:</h4>
+                        <p class="text-slate-700">Peserta didik mampu menyatakan besaran sehari-hari menggunakan bilangan bulat positif dan negatif serta menyelesaikan operasi hitung bilangan bulat.</p>
+                    </div>
+                    <div class="bg-amber-50 p-4 rounded-2xl border border-amber-200">
+                        <h4 class="font-extrabold text-amber-800 mb-1"><i class="fas fa-info-circle mr-1"></i> Petunjuk Kegiatan:</h4>
+                        <p class="text-slate-700">Isilah seluruh kolom jawaban di bawah ini dengan teliti, lalu klik <b>PERIKSA JAWABAN</b> untuk melihat skor otomatis, <b>SIMPAN HASIL</b>, atau <b>CETAK LKPD</b>.</p>
+                    </div>
+                </div>
+
+                <!-- 4 & 8. Aktivitas Mengamati Suhu & Tabel Pengamatan -->
+                <div class="space-y-2">
+                    <h3 class="font-extrabold text-lg text-cyan-800">Aktivitas 1: Mengamati Suhu & Tabel Hasil Pengamatan</h3>
+                    <p class="text-sm text-slate-600">Tuliskan penulisan bilangan bulat yang tepat untuk pernyataan berikut (contoh: <b>-5</b> atau <b>12</b>):</p>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm border-collapse bg-white rounded-xl overflow-hidden shadow-sm">
+                            <thead class="bg-cyan-600 text-white">
+                                <tr>
+                                    <th class="p-3 text-left">No</th>
+                                    <th class="p-3 text-left">Peristiwa Sehari-hari</th>
+                                    <th class="p-3 text-center">Bilangan Bulat</th>
+                                    <th class="p-3 text-center">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-200">
+                                <tr>
+                                    <td class="p-3 font-bold">1</td>
+                                    <td class="p-3">Suhu di puncak gunung mencapai 6°C di bawah nol.</td>
+                                    <td class="p-3 text-center"><input type="number" id="lkpd-q1" class="w-24 p-2 border-2 border-slate-300 rounded-lg text-center font-bold"></td>
+                                    <td class="p-3 text-center font-bold" id="lkpd-st1">-</td>
+                                </tr>
+                                <tr>
+                                    <td class="p-3 font-bold">2</td>
+                                    <td class="p-3">Kapal selam berada pada kedalaman 45 meter di bawah permukaan laut.</td>
+                                    <td class="p-3 text-center"><input type="number" id="lkpd-q2" class="w-24 p-2 border-2 border-slate-300 rounded-lg text-center font-bold"></td>
+                                    <td class="p-3 text-center font-bold" id="lkpd-st2">-</td>
+                                </tr>
+                                <tr>
+                                    <td class="p-3 font-bold">3</td>
+                                    <td class="p-3">Pedagang buah memperoleh keuntungan sebesar Rp25.000 (tulis dalam ribuan: 25).</td>
+                                    <td class="p-3 text-center"><input type="number" id="lkpd-q3" class="w-24 p-2 border-2 border-slate-300 rounded-lg text-center font-bold"></td>
+                                    <td class="p-3 text-center font-bold" id="lkpd-st3">-</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 5. Aktivitas Garis Bilangan -->
+                <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-2">
+                    <h3 class="font-extrabold text-lg text-cyan-800">Aktivitas 2: Garis Bilangan</h3>
+                    <p class="text-sm text-slate-700">4. Pada garis bilangan, jika kamu berada di titik <b>-3</b> kemudian melangkah ke kanan sejauh <b>8 satuan</b>, di titik berapakah posisimu sekarang?</p>
+                    <div class="flex items-center gap-3">
+                        <input type="number" id="lkpd-q4" placeholder="Jawaban angka..." class="w-40 p-2.5 border-2 border-slate-300 rounded-xl font-bold bg-white">
+                        <span id="lkpd-st4" class="font-bold text-sm"></span>
+                    </div>
+                </div>
+
+                <!-- 6. Aktivitas Operasi Bilangan Bulat -->
+                <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-3">
+                    <h3 class="font-extrabold text-lg text-cyan-800">Aktivitas 3: Operasi Hitung Bilangan Bulat</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                        <div class="bg-white p-3 rounded-xl border">
+                            <label class="font-bold block mb-1">5. Hasil dari (-12) + 7 = ...</label>
+                            <input type="number" id="lkpd-q5" class="w-32 p-2 border-2 border-slate-300 rounded-lg font-bold">
+                            <span id="lkpd-st5" class="ml-2 font-bold"></span>
+                        </div>
+                        <div class="bg-white p-3 rounded-xl border">
+                            <label class="font-bold block mb-1">6. Hasil dari (-6) × (-4) = ...</label>
+                            <input type="number" id="lkpd-q6" class="w-32 p-2 border-2 border-slate-300 rounded-lg font-bold">
+                            <span id="lkpd-st6" class="ml-2 font-bold"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 7. Permasalahan Kontekstual -->
+                <div class="bg-amber-50 p-4 rounded-2xl border border-amber-200 space-y-2">
+                    <h3 class="font-extrabold text-lg text-amber-800">Aktivitas 4: Pemecahan Masalah Kontekstual</h3>
+                    <p class="text-sm text-slate-700">7. Suhu daging di dalam freezer adalah <b>-8°C</b>. Setelah dikeluarkan dan diletakkan di meja makan, suhunya naik <b>3°C setiap 10 menit</b>. Berapa °C suhu daging tersebut setelah <b>30 menit</b>?</p>
+                    <div class="flex items-center gap-3">
+                        <input type="number" id="lkpd-q7" placeholder="Suhu akhir (°C)..." class="w-44 p-2.5 border-2 border-amber-300 rounded-xl font-bold bg-white">
+                        <span id="lkpd-st7" class="font-bold text-sm"></span>
+                    </div>
+                </div>
+
+                <!-- 9 & 10. Pertanyaan Diskusi, Kesimpulan & Refleksi -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block font-extrabold text-sm text-slate-800 mb-1">Pertanyaan Diskusi: Mengapa -2 lebih besar daripada -10?</label>
+                        <textarea id="lkpd-diskusi" rows="3" placeholder="Tuliskan alasanmu berdasarkan letak pada garis bilangan..." class="w-full p-3 rounded-xl border-2 border-slate-300 text-sm bg-white"></textarea>
+                    </div>
+                    <div>
+                        <label class="block font-extrabold text-sm text-slate-800 mb-1">Kesimpulan & Refleksi Belajar Hari Ini:</label>
+                        <textarea id="lkpd-refleksi" rows="3" placeholder="Tuliskan hal menarik yang kamu pelajari hari ini..." class="w-full p-3 rounded-xl border-2 border-slate-300 text-sm bg-white"></textarea>
+                    </div>
+                </div>
+
+                <!-- Skor LKPD -->
+                <div id="lkpd-score-banner" class="hidden bg-emerald-100 border-2 border-emerald-500 text-emerald-900 p-4 rounded-2xl text-center font-extrabold text-lg"></div>
+
+                <!-- Tombol Aksi LKPD -->
+                <div class="flex flex-wrap justify-center gap-3 pt-2 no-print">
+                    <button onclick="checkLKPD()" class="btn-3d bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-6 py-3 rounded-2xl flex items-center gap-2">
+                        <i class="fas fa-check-double"></i> PERIKSA JAWABAN
+                    </button>
+                    <button onclick="saveLKPD()" class="btn-3d bg-blue-600 hover:bg-blue-700 text-white font-extrabold px-6 py-3 rounded-2xl flex items-center gap-2">
+                        <i class="fas fa-save"></i> SIMPAN HASIL
+                    </button>
+                    <button onclick="window.print()" class="btn-3d bg-purple-600 hover:bg-purple-700 text-white font-extrabold px-6 py-3 rounded-2xl flex items-center gap-2">
+                        <i class="fas fa-print"></i> CETAK LKPD
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- HALAMAN 7: MENU EVALUASI (20 SOAL PG & SERTIFIKAT)        -->
+        <!-- ========================================================= -->
+        <section id="view-evaluasi" class="hidden space-y-5">
+            <div id="eval-intro" class="card-glass rounded-3xl p-6 sm:p-8 shadow-xl border-4 border-rose-400 text-center max-w-3xl mx-auto space-y-4">
+                <div class="text-6xl">📝</div>
+                <h2 class="text-3xl font-extrabold text-rose-700">EVALUASI KOMPETENSI BILANGAN BULAT</h2>
+                <p class="text-slate-600 text-sm sm:text-base">
+                    Terdiri dari <b>20 soal pilihan ganda</b> mencakup konsep bilangan bulat, garis bilangan, nilai mutlak, operasi hitung, dan soal cerita kontekstual. Raih nilai minimal <b>80</b> untuk mendapatkan <b>Sertifikat Kelulusan</b>!
+                </p>
+                <div class="max-w-md mx-auto">
+                    <input type="text" id="eval-student-name" placeholder="Masukkan Nama Lengkapmu untuk Sertifikat..." class="w-full p-3.5 rounded-2xl border-2 border-rose-300 text-center font-bold text-slate-800">
+                </div>
+                <button onclick="startEvaluation()" class="btn-3d bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-lg px-8 py-3.5 rounded-full">
+                    <i class="fas fa-pen-alt mr-2"></i> MULAI EVALUASI SEKARANG
+                </button>
+            </div>
+
+            <!-- Form 20 Soal Evaluasi -->
+            <div id="eval-quiz-box" class="hidden space-y-5">
+                <div class="bg-white p-4 rounded-2xl shadow border-2 border-rose-300 flex flex-wrap justify-between items-center gap-2 sticky top-16 z-30">
+                    <span class="font-extrabold text-rose-700">Soal Terjawab: <span id="eval-answered-count">0</span> / 20</span>
+                    <button onclick="submitEvaluation()" class="btn-3d bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-5 py-2 rounded-xl text-sm">
+                        <i class="fas fa-paper-plane mr-1"></i> SELESAI & LIHAT NILAI
+                    </button>
+                </div>
+                <div id="eval-questions-list" class="space-y-4"></div>
+                <div class="text-center pt-4">
+                    <button onclick="submitEvaluation()" class="btn-3d bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-lg px-8 py-4 rounded-2xl">
+                        <i class="fas fa-check-circle mr-2"></i> KUMPULKAN SEMUA JAWABAN
+                    </button>
+                </div>
+            </div>
+
+            <!-- Hasil Akhir, Sertifikat & Pembahasan -->
+            <div id="eval-result-box" class="hidden space-y-6"></div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- HALAMAN 8: MENU PENGEMBANG                                -->
+        <!-- ========================================================= -->
+        <section id="view-pengembang" class="hidden max-w-4xl mx-auto">
+            <div class="card-glass rounded-[2.5rem] p-6 sm:p-10 shadow-2xl border-4 border-indigo-400">
+                <div class="flex flex-col md:flex-row items-center gap-8">
+                    <!-- Avatar Ilustrasi Guru -->
+                    <div class="w-44 h-44 rounded-3xl bg-gradient-to-br from-blue-600 via-purple-600 to-pink-500 p-1.5 shadow-xl shrink-0">
+                        <div class="w-full h-full bg-white rounded-[1.3rem] flex flex-col items-center justify-center text-center p-3">
+                            <span class="text-6xl mb-2">👩‍🏫</span>
+                            <span class="bg-indigo-100 text-indigo-800 text-xs font-extrabold px-3 py-1 rounded-full">Guru Matematika</span>
+                        </div>
+                    </div>
+
+                    <!-- Biodata Lengkap -->
+                    <div class="space-y-3 text-center md:text-left flex-grow">
+                        <span class="bg-amber-100 text-amber-800 font-extrabold text-xs px-3 py-1 rounded-full uppercase">Profil Pengembang Media</span>
+                        <h2 class="text-3xl font-extrabold text-slate-800">Mirnawati, S.Pd.</h2>
+                        <p class="text-indigo-700 font-bold text-lg">Guru Mata Pelajaran Matematika</p>
+                        
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 text-sm text-left">
+                            <div class="bg-blue-50 p-3 rounded-2xl border border-blue-200">
+                                <span class="text-xs text-blue-600 font-bold block">Satuan Pendidikan</span>
+                                <span class="font-extrabold text-slate-800">SMP Negeri Satu Atap 3 Kalianda</span>
+                            </div>
+                            <div class="bg-purple-50 p-3 rounded-2xl border border-purple-200">
+                                <span class="text-xs text-purple-600 font-bold block">Judul Media Pembelajaran</span>
+                                <span class="font-extrabold text-slate-800">Math Adventure – Petualangan Dunia Bilangan Bulat</span>
+                            </div>
+                            <div class="bg-emerald-50 p-3 rounded-2xl border border-emerald-200">
+                                <span class="text-xs text-emerald-600 font-bold block">Materi & Jenjang</span>
+                                <span class="font-extrabold text-slate-800">Matematika Kelas VII Fase D</span>
+                            </div>
+                            <div class="bg-amber-50 p-3 rounded-2xl border border-amber-200">
+                                <span class="text-xs text-amber-600 font-bold block">Tahun Pengembangan</span>
+                                <span class="font-extrabold text-slate-800">2026</span>
+                            </div>
+                        </div>
+
+                        <div class="pt-3">
+                            <button onclick="speakText('Media Pembelajaran Interaktif Math Adventure, Petualangan Dunia Bilangan Bulat ini dikembangkan oleh Ibu Mirnawati, Sarjana Pendidikan, Guru Matematika di SMP Negeri Satu Atap 3 Kalianda pada tahun 2026 untuk peserta didik kelas tujuh Fase D.')" class="btn-3d bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-5 py-2.5 rounded-2xl text-sm">
+                                <i class="fas fa-volume-up mr-2"></i> Dengarkan Profil Pengembang
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- FOOTER RINGKAS -->
+    <footer class="text-center py-3 text-xs text-slate-500 no-print">
+        Math Adventure: Petualangan Dunia Bilangan Bulat • Mirnawati, S.Pd. • SMP Negeri Satu Atap 3 Kalianda (2026)
+    </footer>
+
+    <!-- ===================================================================== -->
+    <!-- JAVASCRIPT ENGINE: AUDIO, MATERI, SIMULASI, LAB, GAME, LKPD, EVALUASI -->
+    <!-- ===================================================================== -->
+    <script>
+        /* ===================================================================
+           1. MANAJEMEN STATE & PENYIMPANAN LOKAL (localStorage)
+           =================================================================== */
+        const STORAGE_KEY = 'math_adventure_mirnawati_2026';
+        let appState = {
+            points: 0,
+            completedMateri: [],
+            gameScores: { g1: 0, g2: 0, g3: 0, g4: 0 },
+            badges: { g1: false, g2: false, g3: false, g4: false },
+            bestEvalScore: null,
+            lkpdData: {}
+        };
+
+        function loadState() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    appState = { ...appState, ...JSON.parse(saved) };
+                }
+            } catch (e) { console.warn('Gagal memuat localStorage', e); }
+            updateProgressUI();
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (e) { console.warn('Gagal menyimpan localStorage', e); }
+            updateProgressUI();
+        }
+
+        function addPoints(pts) {
+            appState.points += pts;
+            playSFX('point');
+            saveState();
+        }
+
+        function updateProgressUI() {
+            document.getElementById('header-points').innerText = appState.points;
+            document.getElementById('prog-materi').innerText = `${appState.completedMateri.length}/10`;
+            const totalGame = appState.gameScores.g1 + appState.gameScores.g2 + appState.gameScores.g3 + appState.gameScores.g4;
+            document.getElementById('prog-game').innerText = totalGame;
+            document.getElementById('prog-eval').innerText = appState.bestEvalScore !== null ? appState.bestEvalScore : '-';
+
+            // Update lencana game
+            ['g1', 'g2', 'g3', 'g4'].forEach((k, idx) => {
+                const names = ['Pemburu Harta', 'Ahli Tangga', 'Jagoan Duel', 'Sang Juara'];
+                const el = document.getElementById(`badge-${k}`);
+                if (el) {
+                    if (appState.badges[k]) {
+                        el.className = 'px-3 py-1 rounded-full text-xs font-extrabold bg-amber-400 text-slate-900 shadow';
+                        el.innerHTML = `<i class="fas fa-medal mr-1"></i>${names[idx]}`;
+                    } else {
+                        el.className = 'px-3 py-1 rounded-full text-xs font-bold bg-slate-200 text-slate-500';
+                        el.innerHTML = `<i class="fas fa-lock mr-1"></i>${names[idx]}`;
+                    }
+                }
+            });
+        }
+
+        function resetAllProgress() {
+            localStorage.removeItem(STORAGE_KEY);
+            appState = {
+                points: 0,
+                completedMateri: [],
+                gameScores: { g1: 0, g2: 0, g3: 0, g4: 0 },
+                badges: { g1: false, g2: false, g3: false, g4: false },
+                bestEvalScore: null,
+                lkpdData: {}
+            };
+            saveState();
+            toggleSettings(false);
+            showModal('🔄', 'Progres Direset', 'Seluruh poin, skor game, dan riwayat evaluasi pada perangkat ini telah diatur ulang.');
+        }
+
+        /* ===================================================================
+           2. SISTEM AUDIO, EFEK SUARA (Tone.js) & NARASI BAHASA INDONESIA (TTS)
+           =================================================================== */
+        let ttsEnabled = true;
+        let bgmEnabled = false;
+        let isMutedAll = false;
+        let masterVolume = 0.8;
+        let bgmLoop = null;
+        let bgmSynth = null;
+        let indonesianVoice = null;
+
+        function initSpeechSynthesis() {
+            const statusBox = document.getElementById('tts-status-box');
+            if (!('speechSynthesis' in window)) {
+                statusBox.innerHTML = '<span class="text-rose-600 font-bold">Browser ini tidak mendukung fitur suara teks (Web Speech API). Teks tetap dapat dibaca dengan jelas.</span>';
+                return;
+            }
+            const pickVoice = () => {
+                const voices = window.speechSynthesis.getVoices();
+                // Cari suara Bahasa Indonesia (id-ID), utamakan suara perempuan jika tersedia
+                const idVoices = voices.filter(v => v.lang.toLowerCase().includes('id'));
+                indonesianVoice = idVoices.find(v => /female|perempuan|gadis|damayanti|google bahasa indonesia/i.test(v.name)) || idVoices[0] || null;
+                if (indonesianVoice) {
+                    statusBox.innerHTML = `<span class="text-emerald-700 font-bold"><i class="fas fa-check-circle mr-1"></i>Suara aktif: ${indonesianVoice.name} (${indonesianVoice.lang})</span>`;
+                } else {
+                    statusBox.innerHTML = `<span class="text-amber-700 font-bold"><i class="fas fa-info-circle mr-1"></i>Menggunakan suara bawaan sistem untuk membaca teks Indonesia.</span>`;
+                }
+            };
+            pickVoice();
+            window.speechSynthesis.onvoiceschanged = pickVoice;
+        }
+
+        function speakText(text) {
+            if (isMutedAll || !ttsEnabled || !('speechSynthesis' in window)) return;
+            // Hentikan narasi sebelumnya agar tidak bertumpuk
+            window.speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.lang = 'id-ID';
+            if (indonesianVoice) utter.voice = indonesianVoice;
+            utter.rate = 0.98;
+            utter.pitch = 1.1; // Nada ramah
+            utter.volume = masterVolume;
+            window.speechSynthesis.speak(utter);
+        }
+
+        function stopSpeech() {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+            }
+        }
+
+        // Efek suara sintetis menggunakan Tone.js
+        async function playSFX(type) {
+            if (isMutedAll || typeof Tone === 'undefined') return;
+            try {
+                if (Tone.context.state !== 'running') await Tone.start();
+                const synth = new Tone.Synth().toDestination();
+                synth.volume.value = Tone.gainToDb(masterVolume * 0.5);
+                const now = Tone.now();
+                if (type === 'click') {
+                    synth.triggerAttackRelease('C5', '16n', now);
+                } else if (type === 'correct') {
+                    synth.triggerAttackRelease('C5', '16n', now);
+                    synth.triggerAttackRelease('E5', '16n', now + 0.1);
+                    synth.triggerAttackRelease('G5', '8n', now + 0.2);
+                } else if (type === 'wrong') {
+                    synth.triggerAttackRelease('E3', '8n', now);
+                    synth.triggerAttackRelease('C3', '4n', now + 0.15);
+                } else if (type === 'point') {
+                    synth.triggerAttackRelease('A5', '16n', now);
+                    synth.triggerAttackRelease('E6', '16n', now + 0.08);
+                } else if (type === 'win') {
+                    synth.triggerAttackRelease('C5', '16n', now);
+                    synth.triggerAttackRelease('E5', '16n', now + 0.1);
+                    synth.triggerAttackRelease('G5', '16n', now + 0.2);
+                    synth.triggerAttackRelease('C6', '4n', now + 0.3);
+                }
+            } catch (e) { /* Abaikan jika audio diblokir sebelum interaksi */ }
+        }
+
+        // Musik Latar Instrumental Ceria
+        async function toggleBGM() {
+            if (typeof Tone === 'undefined') return;
+            if (Tone.context.state !== 'running') await Tone.start();
+
+            bgmEnabled = !bgmEnabled;
+            const btnSet = document.getElementById('btn-toggle-bgm');
+            const btnHead = document.getElementById('btn-header-bgm');
+
+            if (bgmEnabled && !isMutedAll) {
+                if (!bgmSynth) {
+                    bgmSynth = new Tone.PolySynth(Tone.Synth, {
+                        oscillator: { type: 'triangle' },
+                        envelope: { attack: 0.05, decay: 0.2, sustain: 0.2, release: 0.5 }
+                    }).toDestination();
+                    const melody = ['C4', 'E4', 'G4', 'E4', 'F4', 'A4', 'G4', 'E4', 'D4', 'F4', 'A4', 'G4', 'E4', 'D4', 'C4', null];
+                    let step = 0;
+                    bgmLoop = new Tone.Loop(time => {
+                        const note = melody[step % melody.length];
+                        if (note && bgmEnabled && !isMutedAll) {
+                            bgmSynth.volume.value = Tone.gainToDb(masterVolume * 0.14);
+                            bgmSynth.triggerAttackRelease(note, '8n', time);
+                        }
+                        step++;
+                    }, '4n');
+                }
+                Tone.Transport.start();
+                bgmLoop.start(0);
+                btnSet.innerText = 'AKTIF';
+                btnSet.className = 'px-4 py-2 rounded-xl font-bold bg-green-500 text-white shadow';
+                btnHead.className = 'btn-3d bg-emerald-500 text-white font-bold px-3 py-2 rounded-xl text-sm';
+            } else {
+                if (bgmLoop) bgmLoop.stop();
+                btnSet.innerText = 'MATI';
+                btnSet.className = 'px-4 py-2 rounded-xl font-bold bg-slate-400 text-white shadow';
+                btnHead.className = 'btn-3d bg-indigo-100 hover:bg-indigo-200 text-indigo-700 font-bold px-3 py-2 rounded-xl text-sm';
+            }
+        }
+
+        function toggleTTS() {
+            ttsEnabled = !ttsEnabled;
+            const btn = document.getElementById('btn-toggle-tts');
+            if (ttsEnabled) {
+                btn.innerText = 'AKTIF';
+                btn.className = 'px-4 py-2 rounded-xl font-bold bg-green-500 text-white shadow';
+            } else {
+                stopSpeech();
+                btn.innerText = 'MATI';
+                btn.className = 'px-4 py-2 rounded-xl font-bold bg-slate-400 text-white shadow';
+            }
+        }
+
+        function toggleMuteAll() {
+            isMutedAll = !isMutedAll;
+            const icon = document.getElementById('mute-icon');
+            if (isMutedAll) {
+                stopSpeech();
+                icon.className = 'fas fa-volume-mute text-rose-600';
+            } else {
+                icon.className = 'fas fa-volume-up';
+                playSFX('click');
+            }
+        }
+
+        function changeVolume(val) {
+            masterVolume = val / 100;
+            document.getElementById('volume-label').innerText = `${val}%`;
+        }
+
+        function toggleSettings(show) {
+            playSFX('click');
+            const modal = document.getElementById('settings-modal');
+            modal.classList.toggle('hidden', !show);
+            modal.classList.toggle('flex', show);
+        }
+
+        function showModal(icon, title, body) {
+            document.getElementById('modal-icon').innerText = icon;
+            document.getElementById('modal-title').innerText = title;
+            document.getElementById('modal-body').innerText = body;
+            const modal = document.getElementById('custom-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeModal() {
+            playSFX('click');
+            const modal = document.getElementById('custom-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        /* ===================================================================
+           3. SISTEM NAVIGASI ANTAR HALAMAN
+           =================================================================== */
+        const sectionOrder = ['home', 'materi', 'simulasi', 'praktikum', 'game', 'lkpd', 'evaluasi', 'pengembang'];
+        const sectionLabels = {
+            home: 'MENU UTAMA',
+            materi: 'POS 1: MATERI',
+            simulasi: 'POS 2: SIMULASI',
+            praktikum: 'POS 3: PRAKTIKUM',
+            game: 'POS 4: GAME',
+            lkpd: 'POS 5: LKPD DIGITAL',
+            evaluasi: 'POS 6: EVALUASI',
+            pengembang: 'POS 7: PENGEMBANG'
+        };
+        const sectionVoiceIntro = {
+            home: 'Kamu berada di Menu Utama. Pilih pos petualangan yang ingin kamu jelajahi.',
+            materi: 'Selamat datang di Pos Materi. Terdapat sepuluh submateri bilangan bulat lengkap dengan animasi dan kuis singkat.',
+            simulasi: 'Selamat datang di Pos Simulasi. Coba geser penanda pada garis bilangan, operasi hitung, dan termometer suhu.',
+            praktikum: 'Selamat datang di Laboratorium Matematika Virtual. Pilih praktikum suhu, lift gedung, penyelam, atau transaksi.',
+            game: 'Selamat datang di Arena Game Edukasi! Kumpulkan poin dan raih semua lencana juara.',
+            lkpd: 'Ini adalah Lembar Kerja Peserta Didik Digital. Isilah jawabanmu langsung pada kolom yang tersedia.',
+            evaluasi: 'Selamat datang di Pos Evaluasi. Kerjakan dua puluh soal pilihan ganda untuk mengukur pemahamanmu.',
+            pengembang: 'Berikut adalah profil pengembang media pembelajaran Math Adventure.'
+        };
+        let currentSection = 'splash';
+
+        function startAdventure() {
+            playSFX('win');
+            document.getElementById('top-navbar').classList.remove('hidden');
+            openSection('home');
+            speakText('Halo! Selamat datang di Math Adventure, Petualangan Dunia Bilangan Bulat. Ayo kita mulai belajar dengan semangat!');
+        }
+
+        function goHome() {
+            playSFX('click');
+            openSection('home');
+        }
+
+        function openSection(sec) {
+            stopSpeech();
+            playSFX('click');
+            currentSection = sec;
+            document.getElementById('view-splash').classList.add('hidden');
+            sectionOrder.forEach(s => {
+                const el = document.getElementById(`view-${s}`);
+                if (el) el.classList.toggle('hidden', s !== sec);
+            });
+            document.getElementById('nav-badge').innerText = sectionLabels[sec] || sec.toUpperCase();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+
+            if (sec !== 'home' && sectionVoiceIntro[sec]) {
+                speakText(sectionVoiceIntro[sec]);
+            }
+            if (sec === 'materi') renderMateri(currentMateriIdx);
+            if (sec === 'simulasi') { initSim1Ticks(); runSim2(); runSim3(); runSim4(); updateSim5(); }
+            if (sec === 'praktikum') switchLab(currentLab);
+            if (sec === 'lkpd') loadLKPDFields();
+        }
+
+        function navBack() {
+            const idx = sectionOrder.indexOf(currentSection);
+            if (idx > 0) openSection(sectionOrder[idx - 1]);
+            else openSection('home');
+        }
+
+        function navNext() {
+            const idx = sectionOrder.indexOf(currentSection);
+            if (idx >= 0 && idx < sectionOrder.length - 1) openSection(sectionOrder[idx + 1]);
+            else openSection('home');
+        }
+
+        function toggleObjectives() {
+            playSFX('click');
+            document.getElementById('objectives-panel').classList.toggle('hidden');
+        }
+
+        /* ===================================================================
+           4. DATA & LOGIKA 10 SUBMATERI (MENU MATERI)
+           =================================================================== */
+        const materiData = [
+            {
+                title: '1. Pengertian Bilangan Bulat',
+                speech: 'Submateri satu, Pengertian Bilangan Bulat. Bilangan bulat adalah himpunan bilangan yang terdiri atas bilangan bulat negatif, bilangan nol, dan bilangan bulat positif, tanpa bagian pecahan atau desimal.',
+                explanation: `
+                    <p><b>Bilangan bulat</b> adalah kumpulan bilangan yang utuh (tidak berbentuk pecahan atau desimal) yang terdiri atas tiga kelompok utama:</p>
+                    <ul class="list-disc pl-6 space-y-1">
+                        <li><b>Bilangan bulat positif</b> (bilangan asli): 1, 2, 3, 4, 5, ...</li>
+                        <li><b>Bilangan nol</b>: 0</li>
+                        <li><b>Bilangan bulat negatif</b>: -1, -2, -3, -4, -5, ...</li>
+                    </ul>
+                    <p>Dalam kehidupan sehari-hari, bilangan bulat digunakan untuk menyatakan suhu di bawah nol, kedalaman laut, ketinggian gunung, lantai basement gedung, hingga keuntungan atau kerugian berdagang.</p>
+                `,
+                visual: () => `
+                    <div class="flex flex-wrap items-center justify-center gap-3 text-center">
+                        <div class="bg-rose-100 border-2 border-rose-400 p-3 rounded-2xl animate-bounce">
+                            <div class="text-xs font-bold text-rose-700">Bilangan Negatif</div>
+                            <div class="text-lg font-extrabold text-rose-600">..., -3, -2, -1</div>
+                        </div>
+                        <div class="bg-amber-100 border-2 border-amber-400 p-3 rounded-2xl">
+                            <div class="text-xs font-bold text-amber-700">Nol (Netral)</div>
+                            <div class="text-2xl font-extrabold text-amber-600">0</div>
+                        </div>
+                        <div class="bg-blue-100 border-2 border-blue-400 p-3 rounded-2xl animate-bounce">
+                            <div class="text-xs font-bold text-blue-700">Bilangan Positif</div>
+                            <div class="text-lg font-extrabold text-blue-600">1, 2, 3, ...</div>
+                        </div>
+                    </div>
+                `,
+                exampleQ: 'Manakah di antara bilangan berikut yang merupakan bilangan bulat: -7; 3,5; 0; 1/2; 14?',
+                exampleSol: [
+                    'Langkah 1: Periksa setiap bilangan apakah utuh atau memiliki pecahan/desimal.',
+                    'Langkah 2: 3,5 (desimal) dan 1/2 (pecahan) BUKAN bilangan bulat.',
+                    'Langkah 3: Jadi, yang merupakan bilangan bulat adalah <b>-7, 0, dan 14</b>.'
+                ],
+                quizQ: 'Manakah kelompok bilangan berikut yang semuanya merupakan bilangan bulat?',
+                quizOpts: ['-5, 0, 8', '-2, 1/4, 6', '0, 2.5, 9', '1, 3, 4.2'],
+                quizAns: 0
+            },
+            {
+                title: '2. Bilangan Bulat Positif, Negatif, dan Nol',
+                speech: 'Submateri dua, Bilangan Bulat Positif, Negatif, dan Nol. Bilangan positif bernilai lebih dari nol, sedangkan bilangan negatif bernilai kurang dari nol dan ditulis dengan tanda minus di depannya.',
+                explanation: `
+                    <p>Untuk membedakan ketiga jenis bilangan bulat dalam konteks nyata:</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-sm">
+                        <div class="bg-blue-50 p-3 rounded-xl border border-blue-200"><b>Positif (+):</b> Di atas permukaan laut, suhu panas, untung, naik lift.</div>
+                        <div class="bg-amber-50 p-3 rounded-xl border border-amber-200"><b>Nol (0):</b> Permukaan air laut, titik beku air murni (0°C), lantai dasar.</div>
+                        <div class="bg-rose-50 p-3 rounded-xl border border-rose-200"><b>Negatif (-):</b> Di bawah permukaan laut, suhu dingin di bawah 0°C, rugi, basement.</div>
+                    </div>
+                `,
+                visual: () => `
+                    <div class="flex items-center justify-around w-full text-center">
+                        <div><span class="text-3xl">🏔️</span><p class="text-xs font-bold text-blue-700">Puncak Gunung (+850 m)</p></div>
+                        <div><span class="text-3xl">🌊</span><p class="text-xs font-bold text-amber-700">Permukaan Laut (0 m)</p></div>
+                        <div><span class="text-3xl">🤿</span><p class="text-xs font-bold text-rose-700">Penyelam (-25 m)</p></div>
+                    </div>
+                `,
+                exampleQ: 'Sebuah kapal selam menyelam 120 meter di bawah permukaan laut. Nyatakan posisi kapal selam tersebut dalam bilangan bulat!',
+                exampleSol: [
+                    'Langkah 1: Permukaan laut dianggap sebagai titik acuan <b>0</b>.',
+                    'Langkah 2: Posisi "di bawah permukaan laut" dinyatakan dengan tanda negatif (-).',
+                    'Langkah 3: Jadi, posisi kapal selam ditulis sebagai <b>-120</b>.'
+                ],
+                quizQ: 'Suhu di lemari pembeku (freezer) adalah 14°C di bawah nol. Penulisan bilangan bulatnya adalah...',
+                quizOpts: ['14', '-14', '0', '+14'],
+                quizAns: 1
+            },
+            {
+                title: '3. Garis Bilangan',
+                speech: 'Submateri tiga, Garis Bilangan. Garis bilangan adalah garis lurus bertitik dengan jarak sama. Nol di tengah, bilangan positif di sebelah kanan nol, dan bilangan negatif di sebelah kiri nol.',
+                explanation: `
+                    <p><b>Garis bilangan</b> membantu kita melihat letak dan urutan bilangan bulat secara visual:</p>
+                    <ul class="list-disc pl-6 space-y-1">
+                        <li>Titik <b>0</b> berada di tengah sebagai titik pangkal.</li>
+                        <li>Semakin ke <b>kanan</b>, nilai bilangan semakin <b>besar</b>.</li>
+                        <li>Semakin ke <b>kiri</b>, nilai bilangan semakin <b>kecil</b>.</li>
+                    </ul>
+                `,
+                visual: () => `
+                    <svg class="w-full h-24" viewBox="0 0 500 80">
+                        <line x1="20" y1="45" x2="480" y2="45" stroke="#1E293B" stroke-width="3"/>
+                        <polygon points="485,45 473,39 473,51" fill="#1E293B"/>
+                        <polygon points="15,45 27,39 27,51" fill="#1E293B"/>
+                        ${[-4,-3,-2,-1,0,1,2,3,4].map((n, i) => {
+                            const x = 60 + i * 47.5;
+                            const col = n < 0 ? '#E11D48' : (n > 0 ? '#2563EB' : '#D97706');
+                            return `<circle cx="${x}" cy="45" r="5" fill="${col}"/><text x="${x}" y="68" text-anchor="middle" font-weight="bold" font-size="14" fill="${col}">${n}</text>`;
+                        }).join('')}
+                    </svg>
+                `,
+                exampleQ: 'Bilangan bulat manakah yang terletak 4 satuan di sebelah kiri angka 1 pada garis bilangan?',
+                exampleSol: [
+                    'Langkah 1: Mulai dari titik 1 pada garis bilangan.',
+                    'Langkah 2: Melangkah ke kiri 4 satuan: 1 → 0 → -1 → -2 → -3.',
+                    'Langkah 3: Jadi, bilangan tersebut adalah <b>-3</b>.'
+                ],
+                quizQ: 'Bilangan bulat yang berada di antara -3 dan 2 adalah...',
+                quizOpts: ['-4, -3, -2', '-2, -1, 0, 1', '-1, 0, 1, 2', '-3, -2, -1, 0'],
+                quizAns: 1
+            },
+            {
+                title: '4. Membandingkan & Mengurutkan Bilangan Bulat',
+                speech: 'Submateri empat, Membandingkan dan Mengurutkan Bilangan Bulat. Ingat, bilangan yang berada di sebelah kanan pada garis bilangan selalu lebih besar daripada bilangan di sebelah kirinya.',
+                explanation: `
+                    <p>Gunakan tanda pertidaksamaan: <b>&gt;</b> (lebih dari), <b>&lt;</b> (kurang dari), atau <b>=</b> (sama dengan).</p>
+                    <p><b>Aturan Penting:</b></p>
+                    <ul class="list-disc pl-6 space-y-1">
+                        <li>Bilangan positif selalu lebih besar dari bilangan negatif (contoh: <b>2 &gt; -100</b>).</li>
+                        <li>Pada bilangan negatif, semakin besar angkanya justru semakin kecil nilainya (contoh: <b>-9 &lt; -3</b> karena -9 berada lebih ke kiri dari -3).</li>
+                    </ul>
+                `,
+                visual: () => `
+                    <div class="flex flex-wrap gap-4 justify-center items-center font-extrabold text-xl">
+                        <span class="bg-rose-100 text-rose-700 px-4 py-2 rounded-xl">-12 &lt; -4</span>
+                        <span class="bg-blue-100 text-blue-700 px-4 py-2 rounded-xl">5 &gt; -20</span>
+                        <span class="bg-emerald-100 text-emerald-700 px-4 py-2 rounded-xl">0 &gt; -1</span>
+                    </div>
+                `,
+                exampleQ: 'Urutkan bilangan berikut dari yang terkecil ke terbesar: 4, -8, 0, -2, 7, -11.',
+                exampleSol: [
+                    'Langkah 1: Pisahkan bilangan negatif: -8, -2, -11. Yang paling kiri (terkecil) adalah -11, lalu -8, lalu -2.',
+                    'Langkah 2: Masukkan nol (0), lalu bilangan positif dari terkecil: 4, 7.',
+                    'Langkah 3: Urutan dari terkecil: <b>-11, -8, -2, 0, 4, 7</b>.'
+                ],
+                quizQ: 'Tanda perbandingan yang tepat untuk -15 ... -9 adalah...',
+                quizOpts: ['>', '<', '=', '≥'],
+                quizAns: 1
+            },
+            {
+                title: '5. Nilai Mutlak Bilangan Bulat',
+                speech: 'Submateri lima, Nilai Mutlak Bilangan Bulat. Nilai mutlak suatu bilangan adalah jarak bilangan tersebut dari titik nol pada garis bilangan, sehingga nilainya selalu positif atau nol.',
+                explanation: `
+                    <p><b>Nilai mutlak</b> dilambangkan dengan dua garis tegak <b>|x|</b>. Nilai mutlak menyatakan <b>jarak</b> suatu bilangan dari titik 0 tanpa memperhatikan arahnya (kiri atau kanan).</p>
+                    <p>Karena jarak tidak pernah negatif, maka nilai mutlak selalu bernilai <b>positif atau nol</b>:</p>
+                    <ul class="list-disc pl-6">
+                        <li><b>|6| = 6</b> (jarak 6 dari 0 adalah 6 satuan)</li>
+                        <li><b>|-6| = 6</b> (jarak -6 dari 0 juga 6 satuan)</li>
+                        <li><b>|0| = 0</b></li>
+                    </ul>
+                `,
+                visual: () => `
+                    <div class="text-center space-y-2">
+                        <div class="inline-flex items-center gap-6 bg-amber-50 px-6 py-3 rounded-2xl border-2 border-amber-300 font-extrabold">
+                            <span class="text-rose-600">|-5| = 5 satuan</span>
+                            <span class="text-slate-400">↔ 0 ↔</span>
+                            <span class="text-blue-600">|5| = 5 satuan</span>
+                        </div>
+                        <p class="text-xs text-slate-500">Jarak ke kiri dan ke kanan sama-sama 5 langkah!</p>
+                    </div>
+                `,
+                exampleQ: 'Hitunglah hasil dari |-9| + |4| - |-3|!',
+                exampleSol: [
+                    'Langkah 1: Ubah setiap nilai mutlak menjadi bilangan positif: |-9| = 9, |4| = 4, |-3| = 3.',
+                    'Langkah 2: Hitung operasinya: 9 + 4 - 3 = 13 - 3 = 10.',
+                    'Langkah 3: Jadi, hasilnya adalah <b>10</b>.'
+                ],
+                quizQ: 'Nilai dari |-18| adalah...',
+                quizOpts: ['-18', '0', '18', '1/18'],
+                quizAns: 2
+            },
+            {
+                title: '6. Penjumlahan Bilangan Bulat',
+                speech: 'Submateri enam, Penjumlahan Bilangan Bulat. Jika tanda kedua bilangan sama, jumlahkan angkanya dan pertahankan tandanya. Jika tandanya berbeda, cari selisih angkanya dan ikuti tanda bilangan yang lebih besar.',
+                explanation: `
+                    <p>Aturan mudah penjumlahan bilangan bulat:</p>
+                    <ul class="list-disc pl-6 space-y-1">
+                        <li><b>Tanda Sama:</b> Jumlahkan kedua bilangan, tandanya tetap. Contoh: (-4) + (-5) = -9.</li>
+                        <li><b>Tanda Berbeda:</b> Kurangkan angka besar dengan angka kecil, tandanya mengikuti angka yang bernilai mutlak lebih besar. Contoh: (-8) + 5 = -3.</li>
+                    </ul>
+                `,
+                visual: () => `
+                    <div class="flex flex-wrap gap-3 justify-center font-bold text-sm">
+                        <div class="bg-blue-100 text-blue-800 px-4 py-2 rounded-xl">(-3) + (-4) = -7 (Sama tanda: dijumlahkan)</div>
+                        <div class="bg-emerald-100 text-emerald-800 px-4 py-2 rounded-xl">(-9) + 6 = -3 (Beda tanda: selisihnya 3, ikut tanda -9)</div>
+                    </div>
+                `,
+                exampleQ: 'Suhu udara di kota A pagi hari adalah -5°C. Pada siang hari suhu naik 9°C. Berapa suhu kota A pada siang hari?',
+                exampleSol: [
+                    'Langkah 1: Kalimat matematika: -5 + 9.',
+                    'Langkah 2: Tanda berbeda (-5 dan +9), selisih 9 - 5 = 4. Karena 9 lebih besar dan positif, hasilnya positif.',
+                    'Langkah 3: Suhu siang hari adalah <b>4°C</b>.'
+                ],
+                quizQ: 'Hasil dari (-14) + 6 adalah...',
+                quizOpts: ['-20', '-8', '8', '20'],
+                quizAns: 1
+            },
+            {
+                title: '7. Pengurangan Bilangan Bulat',
+                speech: 'Submateri tujuh, Pengurangan Bilangan Bulat. Mengurangi suatu bilangan sama artinya dengan menjumlahkan dengan lawan bilangan pengurangnya. Contohnya, a dikurangi negatif b sama dengan a ditambah b.',
+                explanation: `
+                    <p>Konsep kunci pengurangan bilangan bulat adalah <b>menjumlahkan dengan lawan pengurangnya</b>:</p>
+                    <div class="bg-amber-50 p-3 rounded-xl border border-amber-300 font-bold text-center my-2">
+                        a - b = a + (-b) &nbsp;&nbsp;|&nbsp;&nbsp; a - (-b) = a + b
+                    </div>
+                    <p>Contoh: <b>5 - (-3) = 5 + 3 = 8</b> dan <b>-4 - 6 = -4 + (-6) = -10</b>.</p>
+                `,
+                visual: () => `
+                    <div class="text-center font-extrabold text-lg text-purple-700 bg-purple-50 px-5 py-3 rounded-2xl border border-purple-200">
+                        7 - (-4) ➔ tanda minus bertemu negatif menjadi (+) ➔ 7 + 4 = 11
+                    </div>
+                `,
+                exampleQ: 'Tentukan selisih suhu antara ruang tamu bersuhu 24°C dengan ruang pendingin bersuhu -6°C!',
+                exampleSol: [
+                    'Langkah 1: Selisih = Suhu tertinggi - Suhu terendah = 24 - (-6).',
+                    'Langkah 2: Ubah menjadi penjumlahan lawan: 24 + 6 = 30.',
+                    'Langkah 3: Jadi, selisih suhunya adalah <b>30°C</b>.'
+                ],
+                quizQ: 'Hasil dari (-9) - (-4) adalah...',
+                quizOpts: ['-13', '-5', '5', '13'],
+                quizAns: 1
+            },
+            {
+                title: '8. Perkalian Bilangan Bulat',
+                speech: 'Submateri delapan, Perkalian Bilangan Bulat. Jika dua bilangan bertanda sama dikalikan, hasilnya positif. Jika dua bilangan bertanda berbeda dikalikan, hasilnya negatif.',
+                explanation: `
+                    <p>Aturan tanda pada perkalian bilangan bulat sangat mudah diingat:</p>
+                    <ul class="list-disc pl-6 space-y-1">
+                        <li><b>(+) × (+) = (+)</b> → 4 × 5 = 20</li>
+                        <li><b>(-) × (-) = (+)</b> → (-4) × (-5) = 20</li>
+                        <li><b>(+) × (-) = (-)</b> → 4 × (-5) = -20</li>
+                        <li><b>(-) × (+) = (-)</b> → (-4) × 5 = -20</li>
+                    </ul>
+                `,
+                visual: () => `
+                    <div class="grid grid-cols-2 gap-3 text-center font-extrabold text-sm">
+                        <div class="bg-emerald-100 text-emerald-800 p-3 rounded-xl">TANDA SAMA = POSITIF (+)<br>(-3) × (-6) = +18</div>
+                        <div class="bg-rose-100 text-rose-800 p-3 rounded-xl">TANDA BEDA = NEGATIF (-)<br>(-3) × 6 = -18</div>
+                    </div>
+                `,
+                exampleQ: 'Dalam sebuah ujian, jawaban benar diberi skor 4 dan salah diberi skor -2. Jika Budi menjawab 3 soal salah, berapa total skor kesalahan Budi?',
+                exampleSol: [
+                    'Langkah 1: Banyak soal salah = 3, skor tiap salah = -2.',
+                    'Langkah 2: Kalikan: 3 × (-2) = -6 (tanda berbeda menghasilkan negatif).',
+                    'Langkah 3: Total skor kesalahan Budi adalah <b>-6</b>.'
+                ],
+                quizQ: 'Hasil dari (-7) × (-6) adalah...',
+                quizOpts: ['-42', '-13', '13', '42'],
+                quizAns: 3
+            },
+            {
+                title: '9. Pembagian Bilangan Bulat',
+                speech: 'Submateri sembilan, Pembagian Bilangan Bulat. Pembagian merupakan kebalikan dari perkalian. Aturan tandanya pun sama: tanda sama menghasilkan positif, tanda berbeda menghasilkan negatif.',
+                explanation: `
+                    <p>Pembagian adalah operasi kebalikan dari perkalian dengan aturan tanda yang identik:</p>
+                    <ul class="list-disc pl-6 space-y-1">
+                        <li><b>(+) ÷ (+) = (+)</b> → 24 ÷ 6 = 4</li>
+                        <li><b>(-) ÷ (-) = (+)</b> → (-24) ÷ (-6) = 4</li>
+                        <li><b>(+) ÷ (-) = (-)</b> → 24 ÷ (-6) = -4</li>
+                        <li><b>(-) ÷ (+) = (-)</b> → (-24) ÷ 6 = -4</li>
+                    </ul>
+                    <p class="text-xs text-rose-600 font-bold mt-1">Catatan: Pembagian bilangan bulat dengan nol (a ÷ 0) tidak terdefinisi.</p>
+                `,
+                visual: () => `
+                    <div class="flex flex-wrap justify-center gap-4 font-extrabold text-base">
+                        <span class="bg-blue-100 text-blue-800 px-4 py-2 rounded-xl">(-36) ÷ 4 = -9</span>
+                        <span class="bg-emerald-100 text-emerald-800 px-4 py-2 rounded-xl">(-36) ÷ (-4) = +9</span>
+                    </div>
+                `,
+                exampleQ: 'Suhu udara turun sebesar 18°C secara merata selama 6 jam. Berapa rata-rata perubahan suhu setiap jamnya?',
+                exampleSol: [
+                    'Langkah 1: Turun 18°C ditulis sebagai -18.',
+                    'Langkah 2: Bagi dengan 6 jam: (-18) ÷ 6 = -3.',
+                    'Langkah 3: Rata-rata perubahan suhu tiap jam adalah <b>-3°C</b> (turun 3°C per jam).'
+                ],
+                quizQ: 'Hasil dari (-48) ÷ (-8) adalah...',
+                quizOpts: ['-6', '-8', '6', '8'],
+                quizAns: 2
+            },
+            {
+                title: '10. Penerapan Bilangan Bulat Sehari-hari',
+                speech: 'Submateri sepuluh, Penerapan Bilangan Bulat dalam Kehidupan Sehari-hari. Untuk menyelesaikan soal cerita, ubah kata kunci seperti naik, untung, atau di atas menjadi positif, serta turun, rugi, atau kedalaman menjadi negatif.',
+                explanation: `
+                    <p>Langkah menyelesaikan masalah kontekstual bilangan bulat:</p>
+                    <ol class="list-decimal pl-6 space-y-1">
+                        <li><b>Identifikasi kata kunci:</b> Naik/untung/maju (+), Turun/rugi/mundur (-).</li>
+                        <li><b>Susun kalimat matematika</b> sesuai urutan kejadian.</li>
+                        <li><b>Hitung operasi campuran</b> (dahulukan dalam kurung, lalu kali/bagi, kemudian tambah/kurang).</li>
+                    </ol>
+                `,
+                visual: () => `
+                    <div class="text-center bg-gradient-to-r from-amber-100 to-emerald-100 p-3 rounded-2xl font-bold text-sm text-slate-800">
+                        Kata Kunci ➔ Kalimat Matematika ➔ Operasi Hitung ➔ Kesimpulan Kontekstual
+                    </div>
+                `,
+                exampleQ: 'Rina berada di lantai 2 sebuah gedung. Ia naik 5 lantai untuk ke perpustakaan, lalu turun 8 lantai menuju area parkir basement. Di lantai berapakah Rina sekarang?',
+                exampleSol: [
+                    'Langkah 1: Posisi awal = 2. Naik 5 (+5), turun 8 (-8).',
+                    'Langkah 2: Hitung: 2 + 5 - 8 = 7 - 8 = -1.',
+                    'Langkah 3: Rina berada di lantai <b>-1 (Basement 1)</b>.'
+                ],
+                quizQ: 'Saldo tabungan Andi Rp50.000. Ia membeli buku Rp35.000, lalu mendapat hadiah Rp20.000. Saldo Andi sekarang adalah...',
+                quizOpts: ['Rp15.000', 'Rp25.000', 'Rp35.000', 'Rp45.000'],
+                quizAns: 2
+            }
+        ];
+
+        let currentMateriIdx = 0;
+
+        function renderMateri(idx) {
+            currentMateriIdx = idx;
+            const m = materiData[idx];
+
+            // Render Sidebar List
+            const listEl = document.getElementById('materi-list');
+            listEl.innerHTML = materiData.map((item, i) => {
+                const isDone = appState.completedMateri.includes(i);
+                const isActive = i === idx;
+                return `
+                    <button onclick="renderMateri(${i})" class="w-full text-left p-3 rounded-2xl text-xs sm:text-sm font-bold flex items-center justify-between transition ${isActive ? 'bg-blue-600 text-white shadow-md' : 'bg-slate-100 hover:bg-blue-50 text-slate-700'}">
+                        <span class="truncate pr-2">${item.title}</span>
+                        ${isDone ? '<i class="fas fa-check-circle text-emerald-400 shrink-0"></i>' : '<i class="far fa-circle opacity-40 shrink-0"></i>'}
+                    </button>
+                `;
+            }).join('');
+
+            // Render Konten Utama
+            document.getElementById('materi-badge').innerText = `Submateri ${idx + 1} dari 10`;
+            document.getElementById('materi-title').innerText = m.title;
+            document.getElementById('materi-explanation').innerHTML = m.explanation;
+            document.getElementById('materi-visual').innerHTML = m.visual();
+            document.getElementById('materi-example-q').innerText = m.exampleQ;
+            document.getElementById('materi-example-sol').innerHTML = m.exampleSol.map(s => `<p>• ${s}</p>`).join('');
+            document.getElementById('materi-quiz-q').innerText = m.quizQ;
+
+            const fb = document.getElementById('materi-quiz-feedback');
+            fb.classList.add('hidden');
+
+            document.getElementById('materi-quiz-options').innerHTML = m.quizOpts.map((opt, optIdx) => `
+                <button onclick="answerMateriQuiz(${optIdx})" class="btn-3d bg-white hover:bg-purple-100 border-2 border-purple-300 text-slate-800 font-bold p-3 rounded-xl text-left text-sm">
+                    ${String.fromCharCode(65 + optIdx)}. ${opt}
+                </button>
+            `).join('');
+        }
+
+        function listenCurrentMateri() {
+            speakText(materiData[currentMateriIdx].speech);
+        }
+
+        function replayMateriAnim() {
+            playSFX('click');
+            const box = document.getElementById('materi-visual');
+            box.innerHTML = '';
+            setTimeout(() => { box.innerHTML = materiData[currentMateriIdx].visual(); }, 80);
+        }
+
+        function toggleMateriSolution() {
+            playSFX('click');
+            document.getElementById('materi-example-sol').classList.toggle('hidden');
+        }
+
+        function answerMateriQuiz(optIdx) {
+            const m = materiData[currentMateriIdx];
+            const fb = document.getElementById('materi-quiz-feedback');
+            fb.classList.remove('hidden');
+
+            if (optIdx === m.quizAns) {
+                playSFX('correct');
+                speakText('Hebat! Jawabanmu benar sekali!');
+                fb.className = 'p-3 rounded-xl font-bold text-sm bg-emerald-100 text-emerald-800 border border-emerald-400';
+                fb.innerHTML = '<i class="fas fa-check-circle mr-1"></i> Benar Sekali! Kamu hebat! Submateri ini ditandai selesai.';
+                if (!appState.completedMateri.includes(currentMateriIdx)) {
+                    appState.completedMateri.push(currentMateriIdx);
+                    addPoints(20);
+                }
+                renderMateri(currentMateriIdx);
+                document.getElementById('materi-quiz-feedback').classList.remove('hidden');
+            } else {
+                playSFX('wrong');
+                speakText('Ups, kurang tepat. Ayo coba perhatikan kembali penjelasan di atas.');
+                fb.className = 'p-3 rounded-xl font-bold text-sm bg-rose-100 text-rose-800 border border-rose-400';
+                fb.innerHTML = '<i class="fas fa-times-circle mr-1"></i> Kurang tepat, ayo coba pilih jawaban yang lain!';
+            }
+        }
+
+        function changeMateri(delta) {
+            playSFX('click');
+            const next = (currentMateriIdx + delta + materiData.length) % materiData.length;
+            renderMateri(next);
+        }
+
+        /* ===================================================================
+           5. LOGIKA 5 SIMULASI INTERAKTIF (MENU SIMULASI)
+           =================================================================== */
+        function switchSimTab(num) {
+            playSFX('click');
+            for (let i = 1; i <= 5; i++) {
+                document.getElementById(`sim-panel-${i}`).classList.toggle('hidden', i !== num);
+                const btn = document.getElementById(`sim-tab-${i}`);
+                btn.className = i === num
+                    ? 'sim-tab btn-3d bg-emerald-600 text-white font-bold px-4 py-2.5 rounded-2xl text-sm'
+                    : 'sim-tab btn-3d bg-white text-slate-700 font-bold px-4 py-2.5 rounded-2xl text-sm';
+            }
+        }
+
+        // Simulasi 1: Garis Bilangan -20 sampai 20
+        function initSim1Ticks() {
+            const ticks = document.getElementById('sim1-ticks');
+            if (ticks.children.length > 0) return;
+            let html = '';
+            for (let i = -20; i <= 20; i++) {
+                const isMajor = i % 5 === 0;
+                const col = i < 0 ? 'text-rose-600' : (i > 0 ? 'text-blue-600' : 'text-amber-600');
+                html += `
+                    <div class="flex flex-col items-center w-4 cursor-pointer" onclick="updateSim1(${i})">
+                        <div class="w-0.5 ${isMajor ? 'h-4 bg-slate-900' : 'h-2.5 bg-slate-400'}"></div>
+                        <span class="text-[10px] mt-1 ${isMajor ? 'font-extrabold text-xs' : 'font-semibold'} ${col}">${i}</span>
+                    </div>
+                `;
+            }
+            ticks.innerHTML = html;
+        }
+
+        function stepSim1(delta) {
+            const slider = document.getElementById('sim1-slider');
+            let val = parseInt(slider.value) + delta;
+            if (val < -20) val = -20;
+            if (val > 20) val = 20;
+            slider.value = val;
+            updateSim1(val);
+        }
+
+        function updateSim1(val) {
+            val = parseInt(val);
+            playSFX('click');
+            document.getElementById('sim1-slider').value = val;
+            document.getElementById('sim1-val').innerText = val;
+            document.getElementById('sim1-bubble').innerText = val;
+            document.getElementById('sim1-abs').innerText = Math.abs(val);
+
+            // Persentase posisi (-20 -> 1%, +20 -> 99%)
+            const pct = ((val + 20) / 40) * 98 + 1;
+            document.getElementById('sim1-marker').style.left = `${pct}%`;
+
+            const typeEl = document.getElementById('sim1-type');
+            const descEl = document.getElementById('sim1-desc');
+            if (val > 0) {
+                typeEl.innerText = 'Bilangan Bulat Positif (+)';
+                typeEl.className = 'text-xl font-extrabold text-blue-600 mt-2';
+                descEl.innerText = `Angka ${val} berada ${val} satuan di sebelah KANAN nol. Semakin ke kanan, nilai bilangan bulat semakin besar.`;
+            } else if (val < 0) {
+                typeEl.innerText = 'Bilangan Bulat Negatif (-)';
+                typeEl.className = 'text-xl font-extrabold text-rose-600 mt-2';
+                descEl.innerText = `Angka ${val} berada ${Math.abs(val)} satuan di sebelah KIRI nol. Semakin ke kiri, nilai bilangan bulat semakin kecil.`;
+            } else {
+                typeEl.innerText = 'Bilangan Nol (Netral)';
+                typeEl.className = 'text-xl font-extrabold text-amber-600 mt-2';
+                descEl.innerText = 'Bilangan 0 berada tepat di tengah garis bilangan sebagai titik awal pengukuran.';
+            }
+        }
+
+        // Helper menggambar garis bilangan & 2 panah untuk Simulasi 2 & 3
+        function drawNumberLineArrows(svgId, a, b, res, labelOp) {
+            const svg = document.getElementById(svgId);
+            const minRange = -20, maxRange = 20;
+            const toX = n => 40 + ((n - minRange) / (maxRange - minRange)) * 720;
+
+            let ticksSvg = `<line x1="25" y1="130" x2="775" y2="130" stroke="#334155" stroke-width="3"/>`;
+            for (let i = minRange; i <= maxRange; i++) {
+                const x = toX(i);
+                const major = i % 5 === 0;
+                ticksSvg += `<line x1="${x}" y1="${major ? 122 : 126}" x2="${x}" y2="${major ? 138 : 134}" stroke="#334155" stroke-width="${major ? 2 : 1}"/>`;
+                if (i % 2 === 0) {
+                    ticksSvg += `<text x="${x}" y="155" text-anchor="middle" font-size="11" font-weight="bold" fill="${i < 0 ? '#E11D48' : (i > 0 ? '#2563EB' : '#D97706')}">${i}</text>`;
+                }
+            }
+
+            const x0 = toX(0);
+            const xa = toX(a);
+            const xres = toX(res);
+
+            // Panah 1: dari 0 ke a
+            const col1 = a >= 0 ? '#2563EB' : '#E11D48';
+            const arrow1 = `
+                <line x1="${x0}" y1="95" x2="${xa}" y2="95" stroke="${col1}" stroke-width="4"/>
+                <circle cx="${x0}" cy="95" r="4" fill="${col1}"/>
+                <polygon points="${xa},95 ${xa + (a >= 0 ? -8 : 8)},89 ${xa + (a >= 0 ? -8 : 8)},101" fill="${col1}"/>
+                <text x="${(x0 + xa) / 2}" y="86" text-anchor="middle" font-size="12" font-weight="bold" fill="${col1}">Awal: ${a}</text>
+            `;
+
+            // Panah 2: dari a ke res
+            const step = res - a;
+            const col2 = step >= 0 ? '#059669' : '#D97706';
+            const arrow2 = `
+                <line x1="${xa}" y1="60" x2="${xres}" y2="60" stroke="${col2}" stroke-width="4" stroke-dasharray="6,3"/>
+                <circle cx="${xa}" cy="60" r="4" fill="${col2}"/>
+                <polygon points="${xres},60 ${xres + (step >= 0 ? -8 : 8)},54 ${xres + (step >= 0 ? -8 : 8)},66" fill="${col2}"/>
+                <text x="${(xa + xres) / 2}" y="48" text-anchor="middle" font-size="12" font-weight="bold" fill="${col2}">${labelOp}</text>
+                <circle cx="${xres}" cy="130" r="7" fill="#7C3AED"/>
+                <text x="${xres}" y="25" text-anchor="middle" font-size="14" font-weight="bold" fill="#7C3AED">Hasil = ${res}</text>
+            `;
+
+            svg.innerHTML = ticksSvg + arrow1 + arrow2;
+        }
+
+        // Simulasi 2: Penjumlahan
+        function runSim2() {
+            let a = Math.max(-10, Math.min(10, parseInt(document.getElementById('sim2-a').value) || 0));
+            let b = Math.max(-10, Math.min(10, parseInt(document.getElementById('sim2-b').value) || 0));
+            document.getElementById('sim2-a').value = a;
+            document.getElementById('sim2-b').value = b;
+            const res = a + b;
+            playSFX('correct');
+            drawNumberLineArrows('sim2-svg', a, b, res, `Geser ${b >= 0 ? 'Kanan +' + b : 'Kiri ' + b}`);
+            document.getElementById('sim2-result').innerHTML = `
+                Hasil Operasi: <span class="text-blue-700 text-xl">${a} + (${b}) = ${res}</span><br>
+                <span class="text-sm font-normal text-slate-600">Penjelasan: Mulai dari 0 melangkah ke <b>${a}</b>, lalu karena ditambah <b>${b}</b> maka bergeser ke <b>${b >= 0 ? 'kanan' : 'kiri'}</b> sejauh ${Math.abs(b)} langkah hingga berhenti di titik <b>${res}</b>.</span>
+            `;
+        }
+
+        // Simulasi 3: Pengurangan
+        function runSim3() {
+            let a = Math.max(-10, Math.min(10, parseInt(document.getElementById('sim3-a').value) || 0));
+            let b = Math.max(-10, Math.min(10, parseInt(document.getElementById('sim3-b').value) || 0));
+            document.getElementById('sim3-a').value = a;
+            document.getElementById('sim3-b').value = b;
+            const res = a - b;
+            const oppB = -b;
+            playSFX('correct');
+            drawNumberLineArrows('sim3-svg', a, oppB, res, `Lawan (-b): ${oppB >= 0 ? '+' + oppB : oppB}`);
+            document.getElementById('sim3-result').innerHTML = `
+                Hasil Operasi: <span class="text-rose-700 text-xl">${a} - (${b}) = ${a} + (${oppB}) = ${res}</span><br>
+                <span class="text-sm font-normal text-slate-600">Penjelasan: Pengurangan dengan <b>${b}</b> diubah menjadi penjumlahan dengan lawannya yaitu <b>${oppB}</b>, sehingga bergeser ke <b>${oppB >= 0 ? 'kanan' : 'kiri'}</b> sejauh ${Math.abs(oppB)} langkah menuju <b>${res}</b>.</span>
+            `;
+        }
+
+        // Simulasi 4: Perkalian & Pembagian
+        function runSim4() {
+            const a = parseInt(document.getElementById('sim4-a').value) || 0;
+            const b = parseInt(document.getElementById('sim4-b').value) || 1;
+            const op = document.getElementById('sim4-op').value;
+            const box = document.getElementById('sim4-visual');
+
+            if (op === '/' && b === 0) {
+                playSFX('wrong');
+                box.innerHTML = `<p class="text-rose-600 font-extrabold">Pembagian dengan 0 tidak terdefinisi! Silakan pilih bilangan pembagi selain 0.</p>`;
+                return;
+            }
+
+            playSFX('correct');
+            const res = op === '*' ? a * b : (a / b);
+            const signA = a >= 0 ? '(+)' : '(-)';
+            const signB = b >= 0 ? '(+)' : '(-)';
+            const signRes = res >= 0 ? 'POSITIF (+)' : 'NEGATIF (-)';
+            const sameSign = (a >= 0 && b >= 0) || (a < 0 && b < 0);
+
+            box.innerHTML = `
+                <div class="text-3xl font-extrabold text-purple-700">${a} ${op === '*' ? '×' : '÷'} (${b}) = ${Number.isInteger(res) ? res : res.toFixed(2)}</div>
+                <div class="inline-block px-4 py-1.5 rounded-full text-sm font-bold ${sameSign ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+                    Pola Tanda: ${signA} ${op === '*' ? '×' : '÷'} ${signB} ➔ Tanda ${sameSign ? 'SAMA' : 'BERBEDA'} ➔ Hasil ${signRes}
+                </div>
+            `;
+        }
+
+        // Simulasi 5: Termometer Suhu
+        function updateSim5() {
+            const init = parseInt(document.getElementById('sim5-init').value);
+            const diff = parseInt(document.getElementById('sim5-diff').value);
+            const finalTemp = init + diff;
+
+            document.getElementById('sim5-init-lbl').innerText = `${init}°C`;
+            document.getElementById('sim5-diff-lbl').innerText = `${diff >= 0 ? '+' + diff : diff}°C`;
+            document.getElementById('sim5-bulb').innerText = `${finalTemp}°C`;
+
+            // Tinggi merkuri (rentang -45 s.d +55 dipetakan ke 10% - 95%)
+            const pct = Math.max(10, Math.min(95, ((finalTemp + 45) / 100) * 85 + 10));
+            document.getElementById('sim5-mercury').style.height = `${pct}%`;
+
+            document.getElementById('sim5-eq').innerText = `${init} + (${diff}) = ${finalTemp}°C`;
+            document.getElementById('sim5-desc').innerText = `Suhu awal ${init}°C mengalami ${diff >= 0 ? 'kenaikan' : 'penurunan'} sebesar ${Math.abs(diff)}°C sehingga suhu akhir menjadi ${finalTemp}°C.`;
+        }
+
+        /* ===================================================================
+           6. LOGIKA 4 PRAKTIKUM LABORATORIUM VIRTUAL (MENU PRAKTIKUM)
+           =================================================================== */
+        let currentLab = 1;
+        let labLogs = { 1: [], 2: [], 3: [], 4: [] };
+
+        function switchLab(num) {
+            currentLab = num;
+            playSFX('click');
+            for (let i = 1; i <= 4; i++) {
+                const btn = document.getElementById(`lab-btn-${i}`);
+                btn.className = i === num
+                    ? 'lab-btn btn-3d bg-purple-600 text-white font-bold p-3.5 rounded-2xl text-sm flex items-center justify-center gap-2'
+                    : 'lab-btn btn-3d bg-white text-slate-700 font-bold p-3.5 rounded-2xl text-sm flex items-center justify-center gap-2';
+            }
+
+            const container = document.getElementById('lab-container');
+            const configs = {
+                1: {
+                    title: 'PRAKTIKUM 1: LABORATORIUM PERUBAHAN SUHU',
+                    tujuan: 'Mengamati hubungan kenaikan dan penurunan suhu dengan operasi penjumlahan dan pengurangan bilangan bulat.',
+                    petunjuk: '1. Tuliskan prediksimu terlebih dahulu. 2. Atur suhu awal dan klik tombol Naikkan/Turunkan Suhu. 3. Amati gerakan termometer dan tabel pengamatan.',
+                    unit: '°C',
+                    controlHtml: `
+                        <div class="flex flex-wrap items-center gap-3 justify-center">
+                            <div class="bg-blue-50 p-3 rounded-2xl border border-blue-200 text-center">
+                                <span class="text-xs font-bold block">Suhu Saat Ini</span>
+                                <span id="lab-val" class="text-4xl font-extrabold text-blue-700">-2°C</span>
+                            </div>
+                            <button onclick="runLabStep(-5)" class="btn-3d bg-cyan-600 text-white font-bold px-4 py-3 rounded-xl">Turun 5°C (-5)</button>
+                            <button onclick="runLabStep(-2)" class="btn-3d bg-sky-500 text-white font-bold px-4 py-3 rounded-xl">Turun 2°C (-2)</button>
+                            <button onclick="runLabStep(3)" class="btn-3d bg-amber-500 text-white font-bold px-4 py-3 rounded-xl">Naik 3°C (+3)</button>
+                            <button onclick="runLabStep(7)" class="btn-3d bg-rose-500 text-white font-bold px-4 py-3 rounded-xl">Naik 7°C (+7)</button>
+                        </div>
+                        <div class="mt-4 flex justify-center">
+                            <div class="w-64 h-8 bg-slate-200 rounded-full overflow-hidden border-2 border-slate-400 p-0.5">
+                                <div id="lab-bar" class="h-full bg-gradient-to-r from-blue-500 to-rose-500 rounded-full transition-all duration-300" style="width: 45%"></div>
+                            </div>
+                        </div>
+                    `,
+                    analisis: 'Jika suhu awal -2°C kemudian turun 5°C lalu naik 7°C, berapakah suhu akhirnya?',
+                    initVal: -2
+                },
+                2: {
+                    title: 'PRAKTIKUM 2: LABORATORIUM LIFT GEDUNG BERTINGKAT',
+                    tujuan: 'Memodelkan lantai basement sebagai bilangan negatif, lantai dasar sebagai nol (0), dan lantai atas sebagai bilangan positif.',
+                    petunjuk: '1. Isi prediksi posisi lift. 2. Gunakan tombol Naik/Turun Lantai untuk menggerakkan kabin lift pada gedung bertingkat.',
+                    unit: 'Lantai',
+                    controlHtml: `
+                        <div class="flex flex-col sm:flex-row items-center justify-center gap-6">
+                            <!-- Ilustrasi Gedung -->
+                            <div class="w-48 bg-slate-800 rounded-2xl p-3 text-white space-y-1 border-4 border-slate-600">
+                                ${[4,3,2,1,0,-1,-2,-3].map(fl => `
+                                    <div id="floor-${fl}" class="px-3 py-1 rounded-lg text-xs font-bold flex justify-between items-center ${fl === 0 ? 'bg-amber-500 text-slate-900' : 'bg-slate-700'}">
+                                        <span>${fl === 0 ? 'Lantai Dasar (0)' : (fl > 0 ? 'Lantai +' + fl : 'Basement ' + fl)}</span>
+                                        <span class="lift-icon">${fl === 0 ? '🛗' : ''}</span>
+                                    </div>
+                                `).join('')}
+                            </div>
+                            <div class="space-y-2 text-center">
+                                <div class="bg-purple-50 p-3 rounded-2xl border border-purple-200">
+                                    <span class="text-xs font-bold block">Posisi Lift Sekarang</span>
+                                    <span id="lab-val" class="text-3xl font-extrabold text-purple-700">Lantai 0</span>
+                                </div>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <button onclick="runLabStep(2)" class="btn-3d bg-emerald-600 text-white font-bold px-3 py-2.5 rounded-xl text-sm">Naik 2 Lantai (+2)</button>
+                                    <button onclick="runLabStep(1)" class="btn-3d bg-blue-600 text-white font-bold px-3 py-2.5 rounded-xl text-sm">Naik 1 Lantai (+1)</button>
+                                    <button onclick="runLabStep(-1)" class="btn-3d bg-amber-500 text-white font-bold px-3 py-2.5 rounded-xl text-sm">Turun 1 Lantai (-1)</button>
+                                    <button onclick="runLabStep(-3)" class="btn-3d bg-rose-600 text-white font-bold px-3 py-2.5 rounded-xl text-sm">Turun 3 Lantai (-3)</button>
+                                </div>
+                            </div>
+                        </div>
+                    `,
+                    analisis: 'Sebuah lift berada di lantai 3, lalu turun 5 lantai untuk mengambil barang di basement. Di lantai berapakah lift tersebut berhenti?',
+                    initVal: 0
+                },
+                3: {
+                    title: 'PRAKTIKUM 3: LABORATORIUM KEDALAMAN PENYELAM',
+                    tujuan: 'Menyatakan kedalaman di bawah permukaan laut sebagai bilangan bulat negatif dan menghitung perpindahan vertikal penyelam.',
+                    petunjuk: '1. Tuliskan prediksimu. 2. Klik tombol Menyelam Lebih Dalam (-) atau Naik ke Permukaan (+) untuk mengamati posisi penyelam.',
+                    unit: 'm',
+                    controlHtml: `
+                        <div class="flex flex-col sm:flex-row items-center justify-center gap-6">
+                            <div class="w-56 h-52 bg-gradient-to-b from-sky-200 via-blue-500 to-indigo-900 rounded-2xl relative overflow-hidden border-4 border-cyan-400 p-3">
+                                <div class="text-xs font-extrabold text-slate-800 border-b-2 border-dashed border-white pb-1">🌊 Permukaan Laut (0 m)</div>
+                                <div id="diver-sprite" class="transition-all duration-300 text-3xl absolute left-1/2 -translate-x-1/2" style="top: 35px;">🤿</div>
+                            </div>
+                            <div class="space-y-3 text-center">
+                                <div class="bg-cyan-50 p-3 rounded-2xl border border-cyan-200">
+                                    <span class="text-xs font-bold block">Kedalaman Penyelam</span>
+                                    <span id="lab-val" class="text-4xl font-extrabold text-cyan-700">-5 m</span>
+                                </div>
+                                <div class="flex flex-wrap gap-2 justify-center">
+                                    <button onclick="runLabStep(-10)" class="btn-3d bg-indigo-700 text-white font-bold px-3.5 py-2.5 rounded-xl text-sm">Menyelam 10m (-10)</button>
+                                    <button onclick="runLabStep(5)" class="btn-3d bg-emerald-600 text-white font-bold px-3.5 py-2.5 rounded-xl text-sm">Naik 5m (+5)</button>
+                                </div>
+                            </div>
+                        </div>
+                    `,
+                    analisis: 'Penyelam berada pada kedalaman -15 m, kemudian naik sejauh 8 m untuk melihat terumbu karang. Nyatakan posisi penyelam sekarang!',
+                    initVal: -5
+                },
+                4: {
+                    title: 'PRAKTIKUM 4: LABORATORIUM TRANSAKSI KEUANGAN (UNTUNG & RUGI)',
+                    tujuan: 'Menerapkan bilangan positif sebagai pemasukan/keuntungan dan bilangan negatif sebagai pengeluaran/kerugian pada saldo uang.',
+                    petunjuk: '1. Buat prediksi saldo. 2. Lakukan simulasi transaksi pemasukan (+) dan pengeluaran (-) dalam satuan ribu rupiah.',
+                    unit: 'Ribu Rp',
+                    controlHtml: `
+                        <div class="text-center space-y-4">
+                            <div class="inline-block bg-emerald-50 px-8 py-4 rounded-2xl border-2 border-emerald-300">
+                                <span class="text-xs font-bold text-emerald-700 block">SALDO KAS KOPERASI SISWA</span>
+                                <span id="lab-val" class="text-4xl font-extrabold text-emerald-700">20 Ribu Rp</span>
+                            </div>
+                            <div class="flex flex-wrap justify-center gap-2">
+                                <button onclick="runLabStep(15)" class="btn-3d bg-emerald-600 text-white font-bold px-4 py-2.5 rounded-xl text-sm">Untung +15 Ribu</button>
+                                <button onclick="runLabStep(-10)" class="btn-3d bg-amber-500 text-white font-bold px-4 py-2.5 rounded-xl text-sm">Beli ATK -10 Ribu</button>
+                                <button onclick="runLabStep(-20)" class="btn-3d bg-rose-600 text-white font-bold px-4 py-2.5 rounded-xl text-sm">Rugi -20 Ribu</button>
+                            </div>
+                        </div>
+                    `,
+                    analisis: 'Jika saldo kas Rp20.000 mengalami kerugian Rp30.000, bagaimana penulisan bilangan bulat saldo kas tersebut dan apa artinya?',
+                    initVal: 20
+                }
+            };
+
+            const cfg = configs[num];
+            window.currentLabVal = cfg.initVal;
+            window.currentLabUnit = cfg.unit;
+
+            container.innerHTML = `
+                <div class="space-y-5">
+                    <h2 class="text-2xl font-extrabold text-purple-700">${cfg.title}</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+                        <div class="bg-blue-50 p-3.5 rounded-2xl border border-blue-200"><b>Tujuan Kegiatan:</b> ${cfg.tujuan}</div>
+                        <div class="bg-amber-50 p-3.5 rounded-2xl border border-amber-200"><b>Petunjuk Praktikum:</b> ${cfg.petunjuk}</div>
+                    </div>
+
+                    <!-- Prediksi -->
+                    <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
+                        <label class="block text-xs font-extrabold text-slate-700 mb-1">1. Hipotesis / Prediksi Awal Siswa:</label>
+                        <input type="text" placeholder="Tuliskan dugaanmu sebelum melakukan percobaan..." class="w-full p-2.5 rounded-xl border border-slate-300 text-sm bg-white">
+                    </div>
+
+                    <!-- Aktivitas Percobaan -->
+                    <div class="bg-white p-5 rounded-2xl border-2 border-purple-200 shadow-inner">
+                        <span class="text-xs font-extrabold text-purple-600 uppercase block mb-3">2. Area Percobaan Interaktif</span>
+                        ${cfg.controlHtml}
+                    </div>
+
+                    <!-- Tabel Hasil Pengamatan -->
+                    <div>
+                        <span class="text-xs font-extrabold text-slate-700 uppercase block mb-2">3. Tabel Hasil Pengamatan Otomatis</span>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-xs sm:text-sm bg-white rounded-xl overflow-hidden border">
+                                <thead class="bg-purple-600 text-white">
+                                    <tr>
+                                        <th class="p-2.5">Percobaan Ke-</th>
+                                        <th class="p-2.5">Nilai Awal</th>
+                                        <th class="p-2.5">Perubahan</th>
+                                        <th class="p-2.5">Kalimat Matematika</th>
+                                        <th class="p-2.5">Hasil Akhir</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="lab-table-body" class="divide-y text-center">
+                                    <tr><td colspan="5" class="p-3 text-slate-400">Belum ada percobaan. Klik tombol aksi di atas untuk mencatat data!</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Pertanyaan Analisis & Kesimpulan -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                        <div class="bg-rose-50 p-3.5 rounded-2xl border border-rose-200">
+                            <label class="font-bold text-rose-800 block mb-1">4. Pertanyaan Analisis: ${cfg.analisis}</label>
+                            <textarea rows="2" placeholder="Tulis jawaban analisismu..." class="w-full p-2 rounded-xl border border-rose-300 bg-white"></textarea>
+                        </div>
+                        <div class="bg-emerald-50 p-3.5 rounded-2xl border border-emerald-200">
+                            <label class="font-bold text-emerald-800 block mb-1">5. Kesimpulan Praktikum:</label>
+                            <textarea rows="2" placeholder="Tulis kesimpulan percobaan ini..." class="w-full p-2 rounded-xl border border-emerald-300 bg-white"></textarea>
+                        </div>
+                    </div>
+                </div>
+            `;
+            renderLabTable();
+        }
+
+        function runLabStep(delta) {
+            playSFX('click');
+            const prev = window.currentLabVal;
+            let next = prev + delta;
+
+            // Batasan khusus lift (-3 s.d 4) & penyelam (-50 s.d 0)
+            if (currentLab === 2) next = Math.max(-3, Math.min(4, next));
+            if (currentLab === 3) next = Math.max(-50, Math.min(0, next));
+
+            window.currentLabVal = next;
+            document.getElementById('lab-val').innerText = currentLab === 2
+                ? (next === 0 ? 'Lantai 0' : (next > 0 ? `Lantai +${next}` : `Basement ${next}`))
+                : `${next} ${window.currentLabUnit}`;
+
+            // Update visual khusus tiap lab
+            if (currentLab === 1) {
+                const pct = Math.max(5, Math.min(95, ((next + 30) / 60) * 100));
+                document.getElementById('lab-bar').style.width = `${pct}%`;
+            } else if (currentLab === 2) {
+                for (let fl = -3; fl <= 4; fl++) {
+                    const row = document.getElementById(`floor-${fl}`);
+                    if (row) {
+                        row.className = fl === next
+                            ? 'px-3 py-1 rounded-lg text-xs font-extrabold flex justify-between items-center bg-amber-400 text-slate-900'
+                            : 'px-3 py-1 rounded-lg text-xs font-bold flex justify-between items-center bg-slate-700';
+                        row.querySelector('.lift-icon').innerText = fl === next ? '🛗' : '';
+                    }
+                }
+            } else if (currentLab === 3) {
+                const topPx = 35 + (Math.abs(next) / 50) * 120;
+                document.getElementById('diver-sprite').style.top = `${topPx}px`;
+            }
+
+            labLogs[currentLab].push({
+                no: labLogs[currentLab].length + 1,
+                prev,
+                delta: delta >= 0 ? `+${delta}` : `${delta}`,
+                eq: `${prev} + (${delta}) = ${next}`,
+                next
+            });
+            renderLabTable();
+            addPoints(5);
+        }
+
+        function renderLabTable() {
+            const tbody = document.getElementById('lab-table-body');
+            const logs = labLogs[currentLab];
+            if (!tbody || logs.length === 0) return;
+            tbody.innerHTML = logs.slice(-5).map(r => `
+                <tr>
+                    <td class="p-2 font-bold">${r.no}</td>
+                    <td class="p-2">${r.prev}</td>
+                    <td class="p-2 font-bold ${r.delta.startsWith('+') ? 'text-emerald-600' : 'text-rose-600'}">${r.delta}</td>
+                    <td class="p-2 font-mono font-bold">${r.eq}</td>
+                    <td class="p-2 font-extrabold text-blue-700">${r.next}</td>
+                </tr>
+            `).join('');
+        }
+
+        /* ===================================================================
+           7. LOGIKA 4 GAME EDUKATIF (MENU GAME)
+           =================================================================== */
+        let gameTimerInterval = null;
+
+        function stopGameTimer() {
+            if (gameTimerInterval) {
+                clearInterval(gameTimerInterval);
+                gameTimerInterval = null;
+            }
+        }
+
+        function launchGame(gameId) {
+            stopGameTimer();
+            playSFX('click');
+            const arena = document.getElementById('game-arena');
+            arena.classList.remove('hidden');
+            arena.scrollIntoView({ behavior: 'smooth' });
+
+            if (gameId === 1) startGame1Treasure();
+            if (gameId === 2) startGame2Ladder();
+            if (gameId === 3) startGame3Duel();
+            if (gameId === 4) startGame4Champion();
+        }
+
+        // GAME 1: BERBURU HARTA KARUN (5 Kunci)
+        function startGame1Treasure() {
+            let keys = 0;
+            let score = 0;
+            const quests = [
+                { q: 'Suhu puncak gunung 7°C di bawah nol ditulis...', opts: ['-7', '7', '0', '-17'], ans: 0 },
+                { q: 'Hasil dari (-8) + 13 adalah...', opts: ['-5', '5', '21', '-21'], ans: 1 },
+                { q: 'Manakah yang lebih besar: -12 atau -4?', opts: ['-12', '-4', 'Sama besar', 'Tidak tahu'], ans: 1 },
+                { q: 'Hasil dari (-6) × 4 adalah...', opts: ['24', '-24', '-10', '10'], ans: 1 },
+                { q: 'Nilai mutlak dari |-25| adalah...', opts: ['-25', '0', '25', '5'], ans: 2 }
+            ];
+
+            const renderG1 = () => {
+                const arena = document.getElementById('game-arena');
+                if (keys >= 5) {
+                    playSFX('win');
+                    if (typeof confetti === 'function') confetti({ particleCount: 90, spread: 70, origin: { y: 0.6 } });
+                    appState.badges.g1 = true;
+                    appState.gameScores.g1 = Math.max(appState.gameScores.g1, score);
+                    addPoints(50);
+                    speakText('Luar biasa! Kamu berhasil membuka peti harta karun dan mendapatkan lencana Pemburu Harta!');
+                    arena.innerHTML = `
+                        <div class="text-center py-6 space-y-4">
+                            <div class="text-7xl animate-bounce">👑💎🏆</div>
+                            <h3 class="text-3xl font-extrabold text-amber-600">PETI HARTA KARUN TERBUKA!</h3>
+                            <p class="text-slate-700 font-bold">Selamat! Kamu mengumpulkan 5 Kunci Emas dengan skor ${score} poin dan meraih lencana <b>Pemburu Harta</b>!</p>
+                            <button onclick="startGame1Treasure()" class="btn-3d bg-amber-500 text-white font-bold px-6 py-3 rounded-2xl">Main Lagi</button>
+                        </div>
+                    `;
+                    return;
+                }
+                const cur = quests[keys];
+                arena.innerHTML = `
+                    <div class="space-y-4">
+                        <div class="flex flex-wrap justify-between items-center gap-2 border-b pb-3">
+                            <h3 class="text-xl font-extrabold text-amber-700">🏴‍☠️ Game 1: Berburu Harta Karun</h3>
+                            <div class="flex gap-3 font-extrabold text-sm">
+                                <span class="bg-amber-100 text-amber-800 px-3 py-1 rounded-full">Kunci: ${keys}/5 🔑</span>
+                                <span class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full">Skor: ${score}</span>
+                            </div>
+                        </div>
+                        <div class="w-full bg-slate-200 h-3 rounded-full overflow-hidden">
+                            <div class="bg-amber-500 h-full transition-all" style="width: ${(keys/5)*100}%"></div>
+                        </div>
+                        <p class="text-lg font-extrabold text-slate-800 bg-amber-50 p-4 rounded-2xl border border-amber-300">Kunci ke-${keys+1}: ${cur.q}</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="g1-opts"></div>
+                    </div>
+                `;
+                const optsBox = document.getElementById('g1-opts');
+                cur.opts.forEach((o, i) => {
+                    const btn = document.createElement('button');
+                    btn.className = 'btn-3d bg-white hover:bg-amber-100 border-2 border-amber-400 p-3.5 rounded-2xl font-bold text-left';
+                    btn.innerText = `${String.fromCharCode(65+i)}. ${o}`;
+                    btn.onclick = () => {
+                        if (i === cur.ans) {
+                            playSFX('correct');
+                            keys++;
+                            score += 20;
+                            renderG1();
+                        } else {
+                            playSFX('wrong');
+                            showModal('🗝️', 'Belum Tepat!', 'Coba hitung lagi dengan teliti untuk mendapatkan kunci emasnya!');
+                        }
+                    };
+                    optsBox.appendChild(btn);
+                });
+            };
+            renderG1();
+        }
+
+        // GAME 2: TANGGA BILANGAN (Tantangan Bertingkat)
+        function startGame2Ladder() {
+            let level = 1;
+            let score = 0;
+            const stages = [
+                { start: -2, move: '+5 langkah ke kanan', ans: 3 },
+                { start: 4, move: '-7 langkah ke kiri', ans: -3 },
+                { start: -6, move: '+4 ke kanan lalu -3 ke kiri', ans: -5 },
+                { start: 2, move: 'dikurangi (-4) [ingat: 2 - (-4)]', ans: 6 }
+            ];
+
+            const renderG2 = () => {
+                const arena = document.getElementById('game-arena');
+                if (level > stages.length) {
+                    playSFX('win');
+                    if (typeof confetti === 'function') confetti({ particleCount: 80, spread: 60 });
+                    appState.badges.g2 = true;
+                    appState.gameScores.g2 = Math.max(appState.gameScores.g2, score);
+                    addPoints(50);
+                    speakText('Hebat sekali! Kamu menaklukkan puncak Tangga Bilangan!');
+                    arena.innerHTML = `
+                        <div class="text-center py-6 space-y-4">
+                            <div class="text-7xl">🪜🏅</div>
+                            <h3 class="text-3xl font-extrabold text-emerald-700">PUNCAK TANGGA TERCAPAI!</h3>
+                            <p class="font-bold text-slate-700">Skor Akhir: ${score} Poin • Lencana <b>Ahli Tangga</b> Terbuka!</p>
+                            <button onclick="startGame2Ladder()" class="btn-3d bg-emerald-600 text-white font-bold px-6 py-3 rounded-2xl">Ulangi Tantangan</button>
+                        </div>
+                    `;
+                    return;
+                }
+                const st = stages[level - 1];
+                arena.innerHTML = `
+                    <div class="space-y-4">
+                        <div class="flex justify-between items-center border-b pb-3">
+                            <h3 class="text-xl font-extrabold text-emerald-700">🪜 Game 2: Tangga Bilangan (Tingkat ${level}/4)</h3>
+                            <span class="bg-emerald-100 text-emerald-800 font-extrabold px-3 py-1 rounded-full text-sm">Skor: ${score}</span>
+                        </div>
+                        <div class="bg-emerald-50 p-5 rounded-2xl border-2 border-emerald-300 text-center space-y-2">
+                            <p class="text-sm text-slate-600">Posisi Awal pada Tangga Bilangan:</p>
+                            <div class="text-4xl font-black text-emerald-700">${st.start}</div>
+                            <p class="text-base font-bold text-slate-800">Perpindahan: <span class="text-blue-700">${st.move}</span></p>
+                        </div>
+                        <div class="flex flex-col sm:flex-row justify-center items-center gap-3">
+                            <input type="number" id="g2-input" placeholder="Ketik posisi akhir..." class="p-3.5 rounded-2xl border-2 border-emerald-400 text-center font-extrabold text-xl w-52">
+                            <button id="g2-submit" class="btn-3d bg-emerald-600 text-white font-extrabold px-6 py-3.5 rounded-2xl">PERIKSA POSISI</button>
+                        </div>
+                    </div>
+                `;
+                document.getElementById('g2-submit').onclick = () => {
+                    const val = parseInt(document.getElementById('g2-input').value);
+                    if (val === st.ans) {
+                        playSFX('correct');
+                        score += 25;
+                        level++;
+                        renderG2();
+                    } else {
+                        playSFX('wrong');
+                        showModal('🪜', 'Terpeleset!', `Posisi ${val} belum tepat. Hitung kembali perpindahannya dari angka ${st.start}!`);
+                    }
+                };
+            };
+            renderG2();
+        }
+
+        // GAME 3: DUEL BILANGAN (Timer Cepat)
+        function startGame3Duel() {
+            let timeLeft = 45;
+            let score = 0;
+            let qCount = 0;
+
+            const genQuestion = () => {
+                const a = Math.floor(Math.random() * 17) - 8;
+                const b = Math.floor(Math.random() * 15) - 7;
+                const ops = ['+', '-', '×'];
+                const op = ops[Math.floor(Math.random() * ops.length)];
+                const ans = op === '+' ? a + b : (op === '-' ? a - b : a * b);
+                const opts = new Set([ans]);
+                while (opts.size < 4) {
+                    opts.add(ans + (Math.floor(Math.random() * 9) - 4));
+                }
+                return { text: `${a} ${op} (${b}) = ?`, ans, opts: Array.from(opts).sort(() => Math.random() - 0.5) };
+            };
+
+            const renderG3 = () => {
+                const arena = document.getElementById('game-arena');
+                if (timeLeft <= 0) {
+                    stopGameTimer();
+                    playSFX('win');
+                    if (score >= 40) appState.badges.g3 = true;
+                    appState.gameScores.g3 = Math.max(appState.gameScores.g3, score);
+                    addPoints(Math.min(50, Math.floor(score / 2)));
+                    arena.innerHTML = `
+                        <div class="text-center py-6 space-y-4">
+                            <div class="text-6xl">⚡🏆</div>
+                            <h3 class="text-3xl font-extrabold text-blue-700">WAKTU DUEL HABIS!</h3>
+                            <p class="font-bold text-slate-700">Kamu berhasil menjawab ${qCount} soal dengan total skor <b>${score}</b>!</p>
+                            <button onclick="startGame3Duel()" class="btn-3d bg-blue-600 text-white font-bold px-6 py-3 rounded-2xl">Duel Lagi</button>
+                        </div>
+                    `;
+                    return;
+                }
+                const q = genQuestion();
+                arena.innerHTML = `
+                    <div class="space-y-4">
+                        <div class="flex justify-between items-center border-b pb-3">
+                            <h3 class="text-xl font-extrabold text-blue-700">⚡ Game 3: Duel Cepat Bilangan</h3>
+                            <div class="flex gap-3 font-extrabold text-sm">
+                                <span id="g3-timer" class="bg-rose-100 text-rose-700 px-3 py-1 rounded-full">⏱️ ${timeLeft}s</span>
+                                <span class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full">Skor: ${score}</span>
+                            </div>
+                        </div>
+                        <div class="bg-blue-50 p-6 rounded-2xl text-center text-3xl font-black text-slate-800 border-2 border-blue-300">
+                            ${q.text}
+                        </div>
+                        <div class="grid grid-cols-2 gap-3" id="g3-opts"></div>
+                    </div>
+                `;
+                q.opts.forEach(opt => {
+                    const btn = document.createElement('button');
+                    btn.className = 'btn-3d bg-white hover:bg-blue-100 border-2 border-blue-400 p-4 rounded-2xl font-extrabold text-xl';
+                    btn.innerText = opt;
+                    btn.onclick = () => {
+                        if (opt === q.ans) {
+                            playSFX('correct');
+                            score += 10;
+                            qCount++;
+                        } else {
+                            playSFX('wrong');
+                            score = Math.max(0, score - 5);
+                        }
+                        renderG3();
+                    };
+                    document.getElementById('g3-opts').appendChild(btn);
+                });
+            };
+
+            renderG3();
+            gameTimerInterval = setInterval(() => {
+                timeLeft--;
+                const tEl = document.getElementById('g3-timer');
+                if (tEl) tEl.innerText = `⏱️ ${timeLeft}s`;
+                if (timeLeft <= 0) renderG3();
+            }, 1000);
+        }
+
+        // GAME 4: MISI SANG JUARA (Level Mudah, Sedang, Sulit)
+        function startGame4Champion() {
+            const arena = document.getElementById('game-arena');
+            arena.innerHTML = `
+                <div class="text-center space-y-4 py-4">
+                    <h3 class="text-2xl font-extrabold text-purple-700">👑 Game 4: Misi Sang Juara</h3>
+                    <p class="text-sm text-slate-600">Pilih tingkat kesulitan misi petualanganmu:</p>
+                    <div class="flex flex-wrap justify-center gap-3">
+                        <button onclick="runChampionLevel('mudah')" class="btn-3d bg-emerald-500 text-white font-extrabold px-6 py-3 rounded-2xl">🌱 Level Mudah</button>
+                        <button onclick="runChampionLevel('sedang')" class="btn-3d bg-amber-500 text-white font-extrabold px-6 py-3 rounded-2xl">🔥 Level Sedang</button>
+                        <button onclick="runChampionLevel('sulit')" class="btn-3d bg-rose-600 text-white font-extrabold px-6 py-3 rounded-2xl">🚀 Level Sulit</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function runChampionLevel(lvl) {
+            playSFX('click');
+            const bank = {
+                mudah: [
+                    { q: 'Lawan dari bilangan -19 adalah...', opts: ['19', '-19', '0', '91'], ans: 0 },
+                    { q: '(-5) + (-4) = ...', opts: ['-1', '1', '-9', '9'], ans: 2 },
+                    { q: '3 × (-6) = ...', opts: ['18', '-18', '-3', '3'], ans: 1 }
+                ],
+                sedang: [
+                    { q: '(-15) - (-9) + 4 = ...', opts: ['-2', '-20', '2', '10'], ans: 0 },
+                    { q: '(-36) ÷ 4 × (-2) = ...', opts: ['-18', '18', '-9', '9'], ans: 1 },
+                    { q: '|-12| - |-5| = ...', opts: ['-17', '17', '7', '-7'], ans: 2 }
+                ],
+                sulit: [
+                    { q: 'Suhu awal -6°C, naik 4°C tiap jam selama 4 jam. Suhu akhir adalah...', opts: ['10°C', '-10°C', '16°C', '22°C'], ans: 0 },
+                    { q: 'Skor benar +4, salah -2, tidak dijawab -1. Dari 20 soal, Rina benar 14, salah 4, sisanya kosong. Skor Rina adalah...', opts: ['46', '48', '50', '56'], ans: 0 },
+                    { q: 'Hasil dari (-48) ÷ (-6) + (-5) × 3 adalah...', opts: ['-7', '7', '-23', '23'], ans: 0 }
+                ]
+            };
+
+            const questions = bank[lvl];
+            let idx = 0, score = 0;
+
+            const renderChamp = () => {
+                const arena = document.getElementById('game-arena');
+                if (idx >= questions.length) {
+                    playSFX('win');
+                    if (typeof confetti === 'function') confetti({ particleCount: 100, spread: 80 });
+                    appState.badges.g4 = true;
+                    appState.gameScores.g4 = Math.max(appState.gameScores.g4, score);
+                    addPoints(60);
+                    speakText('Selamat! Kamu adalah Sang Juara Matematika Bilangan Bulat!');
+                    arena.innerHTML = `
+                        <div class="text-center py-6 space-y-4">
+                            <div class="text-7xl">👑🏆✨</div>
+                            <h3 class="text-3xl font-extrabold text-purple-700">MISI SANG JUARA SELESAI!</h3>
+                            <p class="font-bold text-slate-700">Level: ${lvl.toUpperCase()} • Skor: ${score} Poin • Lencana <b>Sang Juara</b> Berhasil Diraih!</p>
+                            <button onclick="startGame4Champion()" class="btn-3d bg-purple-600 text-white font-bold px-6 py-3 rounded-2xl">Pilih Level Lain</button>
+                        </div>
+                    `;
+                    return;
+                }
+                const cur = questions[idx];
+                arena.innerHTML = `
+                    <div class="space-y-4">
+                        <div class="flex justify-between items-center border-b pb-3">
+                            <h3 class="text-xl font-extrabold text-purple-700">👑 Misi Sang Juara (${lvl.toUpperCase()}) • Soal ${idx+1}/${questions.length}</h3>
+                            <span class="bg-purple-100 text-purple-800 font-extrabold px-3 py-1 rounded-full text-sm">Skor: ${score}</span>
+                        </div>
+                        <p class="text-lg font-bold bg-purple-50 p-4 rounded-2xl border border-purple-200">${cur.q}</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="champ-opts"></div>
+                    </div>
+                `;
+                cur.opts.forEach((o, i) => {
+                    const btn = document.createElement('button');
+                    btn.className = 'btn-3d bg-white hover:bg-purple-100 border-2 border-purple-300 p-3.5 rounded-2xl font-bold text-left';
+                    btn.innerText = `${String.fromCharCode(65+i)}. ${o}`;
+                    btn.onclick = () => {
+                        if (i === cur.ans) {
+                            playSFX('correct');
+                            score += 30;
+                            idx++;
+                            renderChamp();
+                        } else {
+                            playSFX('wrong');
+                            showModal('💡', 'Hampir Benar!', 'Periksa kembali urutan operasi hitungnya ya!');
+                        }
+                    };
+                    document.getElementById('champ-opts').appendChild(btn);
+                });
+            };
+            renderChamp();
+        }
+
+        /* ===================================================================
+           8. LOGIKA LKPD DIGITAL (MENU LKPD)
+           =================================================================== */
+        function loadLKPDFields() {
+            const d = appState.lkpdData || {};
+            ['nama', 'kelas', 'kelompok', 'q1', 'q2', 'q3', 'q4', 'q5', 'q6', 'q7', 'diskusi', 'refleksi'].forEach(id => {
+                const el = document.getElementById(`lkpd-${id}`);
+                if (el && d[id] !== undefined) el.value = d[id];
+            });
+        }
+
+        function saveLKPD() {
+            playSFX('point');
+            const d = {};
+            ['nama', 'kelas', 'kelompok', 'q1', 'q2', 'q3', 'q4', 'q5', 'q6', 'q7', 'diskusi', 'refleksi'].forEach(id => {
+                const el = document.getElementById(`lkpd-${id}`);
+                if (el) d[id] = el.value;
+            });
+            appState.lkpdData = d;
+            saveState();
+            showModal('💾', 'LKPD Tersimpan!', 'Hasil pekerjaan LKPD Digitalmu berhasil disimpan di perangkat ini.');
+        }
+
+        function checkLKPD() {
+            // Kunci: q1=-6, q2=-45, q3=25, q4=5 (-3+8=5), q5=-5 (-12+7=-5), q6=24 (-6*-4=24), q7=1 (-8 + 3*3 = 1)
+            const keys = { q1: -6, q2: -45, q3: 25, q4: 5, q5: -5, q6: 24, q7: 1 };
+            let correctCount = 0;
+
+            Object.keys(keys).forEach((k, i) => {
+                const inputVal = parseInt(document.getElementById(`lkpd-${k}`).value);
+                const stEl = document.getElementById(`lkpd-st${i+1}`);
+                if (inputVal === keys[k]) {
+                    correctCount++;
+                    stEl.innerHTML = '<span class="text-emerald-600">✅ Benar</span>';
+                } else {
+                    stEl.innerHTML = `<span class="text-rose-600">❌ Salah (Kunci: ${keys[k]})</span>`;
+                }
+            });
+
+            const score = Math.round((correctCount / 7) * 100);
+            const banner = document.getElementById('lkpd-score-banner');
+            banner.classList.remove('hidden');
+            banner.innerHTML = `Hasil Pemeriksaan LKPD: Benar ${correctCount} dari 7 soal (Nilai: ${score})`;
+            playSFX(score >= 70 ? 'win' : 'click');
+            speakText(`Pemeriksaan LKPD selesai. Kamu menjawab benar ${correctCount} dari tujuh soal dengan nilai ${score}.`);
+            saveLKPD();
+        }
+
+        /* ===================================================================
+           9. LOGIKA EVALUASI 20 SOAL PILIHAN GANDA & SERTIFIKAT (MENU EVALUASI)
+           =================================================================== */
+        const evalQuestions = [
+            // Konsep bilangan bulat (3 soal)
+            { q: 'Bilangan bulat terdiri atas...', opts: ['Bilangan asli dan pecahan', 'Bilangan bulat negatif, nol, dan bilangan bulat positif', 'Bilangan prima dan desimal', 'Bilangan cacah dan pecahan'], ans: 1, exp: 'Bilangan bulat mencakup bilangan bulat negatif, nol (0), dan bilangan bulat positif.' },
+            { q: 'Suhu di Kota Seoul pada musim dingin mencapai 9°C di bawah nol. Penulisan bilangan bulat yang tepat adalah...', opts: ['9', '+9', '-9', '0'], ans: 2, exp: 'Suhu di bawah 0°C dinyatakan dengan tanda negatif, yaitu -9.' },
+            { q: 'Seorang penyelam berada pada kedalaman 32 meter di bawah permukaan laut, sedangkan burung camar terbang 15 meter di atas permukaan laut. Penulisan posisi keduanya berturut-turut adalah...', opts: ['32 dan -15', '-32 dan 15', '-32 dan -15', '32 dan 15'], ans: 1, exp: 'Di bawah permukaan laut bernilai negatif (-32) dan di atas permukaan laut bernilai positif (15).' },
+
+            // Garis bilangan dan perbandingan (3 soal)
+            { q: 'Pada garis bilangan, bilangan yang terletak 6 satuan di sebelah kiri angka 2 adalah...', opts: ['-4', '-6', '4', '8'], ans: 0, exp: '2 bergeser ke kiri 6 satuan: 2 - 6 = -4.' },
+            { q: 'Perhatikan pernyataan berikut:\n(i) -14 > -9\n(ii) -5 < 2\n(iii) 0 > -7\n(iv) -3 < -8\nPernyataan yang benar adalah...', opts: ['(i) dan (ii)', '(ii) dan (iii)', '(i) dan (iv)', '(iii) dan (iv)'], ans: 1, exp: '-5 < 2 (benar) dan 0 > -7 (benar). Sedangkan -14 lebih kecil dari -9.' },
+            { q: 'Urutan bilangan bulat berikut dari yang terbesar ke terkecil: -10, 4, -2, 0, 8, -15 adalah...', opts: ['8, 4, 0, -2, -10, -15', '-15, -10, -2, 0, 4, 8', '8, 4, 0, -15, -10, -2', '0, 4, 8, -2, -10, -15'], ans: 0, exp: 'Semakin ke kanan pada garis bilangan nilainya semakin besar: 8, 4, 0, -2, -10, -15.' },
+
+            // Nilai mutlak (2 soal)
+            { q: 'Nilai mutlak dari |-27| adalah...', opts: ['-27', '0', '27', '72'], ans: 2, exp: 'Nilai mutlak menyatakan jarak dari nol sehingga selalu positif: |-27| = 27.' },
+            { q: 'Hasil dari |-14| + |6| - |-8| adalah...', opts: ['0', '12', '16', '28'], ans: 1, exp: '|-14| + |6| - |-8| = 14 + 6 - 8 = 12.' },
+
+            // Penjumlahan dan pengurangan (5 soal)
+            { q: 'Hasil dari (-18) + 11 adalah...', opts: ['-29', '-7', '7', '29'], ans: 1, exp: 'Tanda berbeda: selisih 18 - 11 = 7, mengikuti tanda angka yang lebih besar (-18), hasilnya -7.' },
+            { q: 'Hasil dari (-13) + (-9) adalah...', opts: ['-22', '-4', '4', '22'], ans: 0, exp: 'Tanda sama negatif: -(13 + 9) = -22.' },
+            { q: 'Hasil dari 16 - (-9) adalah...', opts: ['7', '-7', '25', '-25'], ans: 2, exp: '16 - (-9) = 16 + 9 = 25.' },
+            { q: 'Hasil dari (-12) - 8 - (-5) adalah...', opts: ['-25', '-15', '-9', '15'], ans: 1, exp: '(-12) - 8 + 5 = -20 + 5 = -15.' },
+            { q: 'Jika p = -7 dan q = 12, maka nilai dari p - q adalah...', opts: ['-19', '-5', '5', '19'], ans: 0, exp: 'p - q = (-7) - 12 = -19.' },
+
+            // Perkalian dan pembagian (4 soal)
+            { q: 'Hasil dari (-8) × 7 adalah...', opts: ['56', '-56', '-15', '15'], ans: 1, exp: 'Negatif dikali positif menghasilkan negatif: (-8) × 7 = -56.' },
+            { q: 'Hasil dari (-9) × (-6) adalah...', opts: ['-54', '-15', '15', '54'], ans: 3, exp: 'Negatif dikali negatif menghasilkan positif: (-9) × (-6) = 54.' },
+            { q: 'Hasil dari (-72) ÷ 8 adalah...', opts: ['9', '-9', '-8', '8'], ans: 1, exp: '(-72) ÷ 8 = -9.' },
+            { q: 'Hasil dari (-48) ÷ (-6) × (-2) adalah...', opts: ['16', '-16', '4', '-4'], ans: 1, exp: '(-48) ÷ (-6) = 8, kemudian 8 × (-2) = -16.' },
+
+            // Penerapan bilangan bulat (3 soal)
+            { q: 'Suhu dalam kulkas awalnya -4°C. Karena listrik padam, suhu naik 3°C setiap 15 menit. Berapa suhu dalam kulkas setelah 1 jam (60 menit)?', opts: ['5°C', '8°C', '12°C', '-16°C'], ans: 1, exp: '1 jam = 4 kali 15 menit. Kenaikan = 4 × 3°C = 12°C. Suhu akhir = -4 + 12 = 8°C.' },
+            { q: 'Dalam kompetisi matematika, jawaban benar mendapat skor 4, salah mendapat skor -2, dan tidak dijawab skor -1. Dari 25 soal, Dani menjawab 18 benar, 5 salah, dan sisanya tidak dijawab. Total skor Dani adalah...', opts: ['60', '62', '64', '72'], ans: 0, exp: 'Tidak dijawab = 25 - (18 + 5) = 2 soal. Skor = (18 × 4) + (5 × -2) + (2 × -1) = 72 - 10 - 2 = 60.' },
+            { q: 'Raka berada di lantai 4 sebuah gedung. Ia turun 6 lantai untuk ke basement, lalu naik 9 lantai untuk menemui temannya. Di lantai berapakah Raka sekarang?', opts: ['Lantai 5', 'Lantai 7', 'Lantai 9', 'Lantai 19'], ans: 1, exp: 'Posisi akhir = 4 - 6 + 9 = -2 + 9 = 7 (Lantai 7).' }
+        ];
+
+        let userEvalAnswers = new Array(20).fill(null);
+
+        function startEvaluation() {
+            playSFX('click');
+            userEvalAnswers = new Array(20).fill(null);
+            document.getElementById('eval-intro').classList.add('hidden');
+            document.getElementById('eval-result-box').classList.add('hidden');
+            document.getElementById('eval-quiz-box').classList.remove('hidden');
+            document.getElementById('eval-answered-count').innerText = '0';
+
+            const list = document.getElementById('eval-questions-list');
+            list.innerHTML = evalQuestions.map((item, idx) => `
+                <div class="card-glass rounded-2xl p-5 shadow border-2 border-slate-200 space-y-3">
+                    <p class="font-extrabold text-slate-800 whitespace-pre-line"><span class="bg-rose-600 text-white px-2.5 py-0.5 rounded-lg mr-2 text-sm">${idx + 1}</span>${item.q}</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        ${item.opts.map((opt, oIdx) => `
+                            <label class="flex items-center gap-3 p-3 rounded-xl border-2 border-slate-200 hover:border-rose-400 bg-white cursor-pointer transition">
+                                <input type="radio" name="eval_q_${idx}" value="${oIdx}" onchange="selectEvalOpt(${idx}, ${oIdx})" class="w-4 h-4 accent-rose-600">
+                                <span class="text-sm font-bold text-slate-700">${String.fromCharCode(65 + oIdx)}. ${opt}</span>
+                            </label>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function selectEvalOpt(qIdx, oIdx) {
+            playSFX('click');
+            userEvalAnswers[qIdx] = oIdx;
+            const count = userEvalAnswers.filter(v => v !== null).length;
+            document.getElementById('eval-answered-count').innerText = count;
+        }
+
+        function submitEvaluation() {
+            const unanswered = userEvalAnswers.filter(v => v === null).length;
+            if (unanswered > 0) {
+                showModal('⚠️', 'Soal Belum Lengkap', `Masih ada ${unanswered} soal yang belum kamu jawab. Silakan lengkapi seluruh 20 soal terlebih dahulu ya!`);
+                return;
+            }
+
+            let correct = 0;
+            evalQuestions.forEach((item, idx) => {
+                if (userEvalAnswers[idx] === item.ans) correct++;
+            });
+
+            const finalScore = correct * 5; // 20 soal x 5 = 100
+            if (appState.bestEvalScore === null || finalScore > appState.bestEvalScore) {
+                appState.bestEvalScore = finalScore;
+            }
+            addPoints(finalScore);
+
+            const studentName = document.getElementById('eval-student-name').value.trim() || 'Peserta Didik Hebat';
+            const passed = finalScore >= 80;
+
+            if (passed) {
+                playSFX('win');
+                if (typeof confetti === 'function') confetti({ particleCount: 120, spread: 80, origin: { y: 0.6 } });
+                speakText(`Selamat ${studentName}! Kamu lulus evaluasi dengan nilai ${finalScore} dan berhak mendapatkan sertifikat penghargaan.`);
+            } else {
+                playSFX('click');
+                speakText(`Evaluasi selesai. Nilai kamu adalah ${finalScore}. Ayo pelajari kembali pembahasannya dan coba lagi untuk meraih nilai minimal delapan puluh.`);
+            }
+
+            document.getElementById('eval-quiz-box').classList.add('hidden');
+            const resBox = document.getElementById('eval-result-box');
+            resBox.classList.remove('hidden');
+
+            const certHtml = passed ? `
+                <div id="print-area" class="bg-gradient-to-br from-amber-50 via-white to-blue-50 border-8 border-double border-amber-500 rounded-3xl p-6 sm:p-10 text-center shadow-2xl space-y-3 relative">
+                    <div class="text-5xl">🏅🎓</div>
+                    <p class="text-xs font-extrabold tracking-widest text-amber-700 uppercase">Sertifikat Penghargaan Belajar</p>
+                    <h3 class="text-3xl sm:text-4xl font-extrabold text-blue-800">MATH ADVENTURE</h3>
+                    <p class="text-sm text-slate-600">Diberikan dengan bangga kepada:</p>
+                    <div class="text-2xl sm:text-3xl font-black text-purple-700 underline decoration-amber-400 py-1">${studentName}</div>
+                    <p class="text-sm text-slate-700 max-w-xl mx-auto">
+                        Telah berhasil menuntaskan <b>Petualangan Dunia Bilangan Bulat (Matematika Kelas VII Fase D)</b> dengan predikat <b>SANGAT BAIK</b> dan memperoleh nilai evaluasi:
+                    </p>
+                    <div class="inline-block bg-emerald-600 text-white text-3xl font-black px-8 py-2 rounded-2xl shadow">NILAI: ${finalScore} / 100</div>
+                    <div class="pt-4 text-xs text-slate-500 flex justify-between max-w-md mx-auto border-t border-slate-200">
+                        <span>SMP Negeri Satu Atap 3 Kalianda</span>
+                        <span>Guru Mapel: Mirnawati, S.Pd. (2026)</span>
+                    </div>
+                </div>
+                <div class="text-center no-print">
+                    <button onclick="window.print()" class="btn-3d bg-amber-500 hover:bg-amber-600 text-slate-900 font-extrabold px-6 py-3 rounded-2xl">
+                        <i class="fas fa-print mr-2"></i> CETAK SERTIFIKAT
+                    </button>
+                </div>
+            ` : `
+                <div class="bg-amber-50 border-2 border-amber-400 rounded-3xl p-6 text-center space-y-2">
+                    <div class="text-5xl">💪📚</div>
+                    <h4 class="text-xl font-extrabold text-amber-800">Terus Semangat Belajar!</h4>
+                    <p class="text-sm text-slate-700">Raih nilai minimal <b>80</b> untuk membuka Sertifikat Kelulusan Math Adventure. Pelajari pembahasan di bawah ini lalu coba kembali!</p>
+                </div>
+            `;
+
+            resBox.innerHTML = `
+                <div class="card-glass rounded-3xl p-6 text-center border-4 ${passed ? 'border-emerald-400' : 'border-rose-400'} space-y-3">
+                    <h2 class="text-2xl font-extrabold text-slate-800">HASIL EVALUASI KOMPETENSI</h2>
+                    <div class="text-5xl font-black ${passed ? 'text-emerald-600' : 'text-rose-600'}">${finalScore}</div>
+                    <p class="font-bold text-slate-600">Jawaban Benar: ${correct} dari 20 Soal</p>
+                    <button onclick="startEvaluation()" class="btn-3d bg-blue-600 hover:bg-blue-700 text-white font-bold px-6 py-3 rounded-2xl">
+                        <i class="fas fa-redo mr-2"></i> ULANGI EVALUASI
+                    </button>
+                </div>
+
+                ${certHtml}
+
+                <div class="card-glass rounded-3xl p-6 space-y-4 border-2 border-slate-300">
+                    <h3 class="text-xl font-extrabold text-slate-800"><i class="fas fa-list-check mr-2 text-blue-600"></i>Pembahasan Lengkap 20 Soal</h3>
+                    <div class="space-y-3">
+                        ${evalQuestions.map((item, idx) => {
+                            const isRight = userEvalAnswers[idx] === item.ans;
+                            return `
+                                <div class="p-4 rounded-2xl border-2 ${isRight ? 'bg-emerald-50/70 border-emerald-300' : 'bg-rose-50/70 border-rose-300'} text-sm space-y-1">
+                                    <p class="font-extrabold text-slate-800">${idx+1}. ${item.q}</p>
+                                    <p>Jawabanmu: <b>${String.fromCharCode(65 + userEvalAnswers[idx])}. ${item.opts[userEvalAnswers[idx]]}</b> ${isRight ? '✅' : '❌'}</p>
+                                    ${!isRight ? `<p class="text-emerald-700 font-bold">Kunci Jawaban: ${String.fromCharCode(65 + item.ans)}. ${item.opts[item.ans]}</p>` : ''}
+                                    <p class="text-slate-600 bg-white/80 p-2 rounded-xl"><b>Pembahasan:</b> ${item.exp}</p>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+            `;
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        /* ===================================================================
+           10. INISIALISASI SAAT HALAMAN DIMUAT
+           =================================================================== */
+        window.onload = function () {
+            loadState();
+            initSpeechSynthesis();
+        };
+    </script>
+</body>
+</html>
